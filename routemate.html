@@ -362,7 +362,7 @@ h1,h2,h3,h4,h5,h6,
 
 /* Map pin location — tap to drop */
 .modal-map-mini {
-  height: 200px; border-radius: 16px; overflow: hidden;
+  height: 240px; border-radius: 16px; overflow: hidden;
   border: 2px solid var(--emerald-100); margin-bottom: 14px; position: relative;
   cursor: crosshair;
 }
@@ -653,9 +653,9 @@ h1,h2,h3,h4,h5,h6,
           <div style="width:72px;height:72px;background:var(--emerald-50);border-radius:50%;display:flex;align-items:center;justify-content:center;">
             <i class="bi bi-truck-front-fill" style="font-size:32px;color:var(--emerald-600);"></i>
           </div>
-          <h2 style="font-size:20px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);">Ready to hit the road?</h2>
-          <p style="font-size:14px;color:var(--gray-500);font-family:var(--font-body);">Start your shift to begin logging passengers and tracking your income.</p>
-          <button class="btn-primary-green" onclick="startShift()"><i class="bi bi-play-circle-fill"></i> Start Shift</button>
+          <h2 style="font-size:20px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);">Ready to go?</h2>
+          <p style="font-size:14px;color:var(--gray-500);font-family:var(--font-body);">Pick up a passenger, drop them off, then tap <strong>Add Drop-off</strong> to log the fare. Tap <strong>End Trip</strong> when your batch is done.</p>
+          <button class="btn-primary-green" onclick="showScreen('dashboard')"><i class="bi bi-arrow-right-circle-fill"></i> Go to Dashboard</button>
         </div>
       </div>
     </div>
@@ -665,9 +665,9 @@ h1,h2,h3,h4,h5,h6,
       <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 24px;border-radius:0 0 28px 28px;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;">
           <div>
-            <p style="font-size:13px;color:rgba(255,255,255,0.7);margin-bottom:2px;font-family:var(--font-body);">Active Shift</p>
+            <p style="font-size:13px;color:rgba(255,255,255,0.7);margin-bottom:2px;font-family:var(--font-body);" id="dash-greeting">Good morning ☀️</p>
             <h2 style="font-size:20px;font-weight:700;color:white;margin-bottom:6px;font-family:var(--font-head);" id="dash-driver-name">Driver</h2>
-            <span class="status-pill"><span class="pulse-dot" style="width:6px;height:6px;"></span> Zone A Active</span>
+            <span class="status-pill"><span class="pulse-dot" style="width:6px;height:6px;"></span> On Duty · TODA Gravahan</span>
           </div>
           <div style="text-align:right;">
             <div style="font-size:10px;color:rgba(255,255,255,0.6);margin-bottom:2px;font-family:var(--font-head);text-transform:uppercase;letter-spacing:1px;">SHIFT TIME</div>
@@ -726,15 +726,15 @@ h1,h2,h3,h4,h5,h6,
           </div>
         </div>
 
-        <!-- Ride controls -->
-        <div class="anim-d4" id="ride-controls-wrap">
-          <div class="ride-controls" id="ride-controls">
-            <button class="btn-primary-green" onclick="startRide()"><i class="bi bi-play-fill"></i> Start Ride</button>
-          </div>
+        <!-- Action buttons -->
+        <div style="display:flex;flex-direction:column;gap:10px;" class="anim-d4">
+          <button class="btn-primary-green" style="background:linear-gradient(135deg,#EF4444,#B91C1C);box-shadow:0 8px 24px rgba(239,68,68,0.25);" onclick="confirmEndTrip()">
+            <i class="bi bi-flag-fill"></i> End Trip
+          </button>
         </div>
 
-        <!-- END OF DAY button — shows full day summary with rent deduction -->
-        <div class="anim-d4" style="margin-top:2px;">
+        <!-- END OF DAY button -->
+        <div style="margin-top:2px;margin-bottom:4px;">
           <button class="btn-danger-outline" style="border-color:#D97706;color:#92400E;background:#FFF7ED;" onclick="openEndOfDayModal()">
             <i class="bi bi-moon-stars-fill" style="color:#D97706;"></i> End of Day — View Full Summary
           </button>
@@ -786,7 +786,7 @@ h1,h2,h3,h4,h5,h6,
         </div>
 
         <button class="btn-outline-green" onclick="copySummary()"><i class="bi bi-clipboard-check-fill"></i> Copy Summary</button>
-        <button class="btn-primary-green" onclick="initNewTrip();showScreen('dashboard');"><i class="bi bi-play-circle-fill"></i> Start New Trip</button>
+        <button class="btn-primary-green" onclick="showScreen('dashboard')"><i class="bi bi-plus-circle-fill"></i> Start New Trip</button>
         <button class="btn-outline-green" style="margin-bottom:16px;" onclick="showScreen('history')"><i class="bi bi-bar-chart-line-fill"></i> View History</button>
       </div>
     </div>
@@ -927,6 +927,18 @@ h1,h2,h3,h4,h5,h6,
         <div id="modal-map-container" style="height:100%;width:100%;"></div>
         <div class="modal-tap-hint" id="modal-tap-hint"><i class="bi bi-hand-index-thumb-fill"></i> Tap map to pin drop-off location</div>
         <div class="modal-map-mini-label" id="modal-map-label"><i class="bi bi-geo-alt-fill"></i> Tap to place pin</div>
+        <!-- Zone status indicator -->
+        <div id="modal-zone-indicator" style="display:none;position:absolute;top:8px;right:8px;z-index:500;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:700;font-family:var(--font-head);box-shadow:0 2px 8px rgba(0,0,0,0.2);"></div>
+        <!-- Map zoom controls -->
+        <div style="position:absolute;bottom:8px;right:8px;z-index:500;display:flex;flex-direction:column;gap:4px;">
+          <button onclick="modalMapZoomIn()" style="width:28px;height:28px;background:white;border:1px solid var(--gray-200);border-radius:8px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.15);"><i class="bi bi-plus"></i></button>
+          <button onclick="modalMapZoomOut()" style="width:28px;height:28px;background:white;border:1px solid var(--gray-200);border-radius:8px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.15);"><i class="bi bi-dash"></i></button>
+        </div>
+        <!-- Legend -->
+        <div style="position:absolute;bottom:8px;left:8px;z-index:500;background:white;border-radius:8px;padding:4px 8px;font-size:10px;font-family:var(--font-head);color:var(--gray-600);box-shadow:0 2px 6px rgba(0,0,0,0.12);display:flex;align-items:center;gap:6px;">
+          <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#3B82F6;"></span> TODA
+          <span style="display:inline-block;width:14px;height:3px;background:#10B981;border-radius:2px;border-top:1px dashed #10B981;"></span> Boundary
+        </div>
       </div>
       <!-- Coords display -->
       <div id="modal-coords-row" style="display:none;background:var(--gray-50);border-radius:12px;padding:8px 12px;margin-bottom:12px;display:flex;align-items:center;gap:8px;">
@@ -1060,7 +1072,6 @@ const DEFAULT_SETTINGS = {
   centerLat: 7.063822, centerLng: 125.598741
 };
 
-let rideState    = 'idle';   // idle | active | paused
 let shiftInterval = null;
 let shiftElapsed  = 0;
 let selectedVehicle = 'Rented';
@@ -1227,7 +1238,6 @@ function loadGetStartedData() {
   document.getElementById('gs-trip-count').textContent=getTodayTripCount();
   document.getElementById('gs-base-fare').textContent='₱'+getSettings().baseFare;
 }
-function startShift(){ initNewTrip(); showScreen('dashboard'); }
 
 // ═══════════════════════════════════════════════
 // 8. TRIP MANAGEMENT
@@ -1243,10 +1253,10 @@ function initNewTrip() {
     totalDistance: 0, totalFare: 0,
     netIncome: 0, duration: 0,
     vehicle: driver?driver.vehicle:'Rented',
-    status: 'active', startTime: Date.now(), elapsedSeconds: 0
+    status: 'active', startTime: Date.now()
   };
   saveData(KEYS.ACTIVE, trip);
-  rideState='idle'; shiftElapsed=0;
+  shiftElapsed=0;
   if(shiftInterval){ clearInterval(shiftInterval); shiftInterval=null; }
 }
 
@@ -1255,11 +1265,29 @@ function initNewTrip() {
 // ═══════════════════════════════════════════════
 function refreshDashboard() {
   const driver=getDriver();
-  if(driver) document.getElementById('dash-driver-name').textContent=driver.name;
+  if(driver) {
+    document.getElementById('dash-driver-name').textContent=driver.name;
+    document.getElementById('dash-greeting').textContent=getGreeting();
+  }
+
+  // Auto-start trip if none active
+  if(!getActiveTrip()) initNewTrip();
+
   const trip=getActiveTrip();
-  if(trip){ shiftElapsed=trip.elapsedSeconds||0; document.getElementById('shift-timer').textContent=formatDuration(shiftElapsed); updateDropoffDisplay(trip.dropoffs.length); }
+  // Resume elapsed time from trip start
+  const elapsed=Math.floor((Date.now()-(trip.startTime||Date.now()))/1000);
+  shiftElapsed=elapsed;
+  document.getElementById('shift-timer').textContent=formatDuration(shiftElapsed);
+  updateDropoffDisplay(trip.dropoffs.length);
+
+  // Auto-run shift timer — always counting
+  if(shiftInterval) clearInterval(shiftInterval);
+  shiftInterval=setInterval(()=>{
+    shiftElapsed++;
+    document.getElementById('shift-timer').textContent=formatDuration(shiftElapsed);
+  },1000);
+
   updateIncomeDisplay();
-  updateRideControls();
   initMap();
 }
 
@@ -1273,59 +1301,45 @@ function updateIncomeDisplay() {
   const trip=getActiveTrip();
   const tripFare=trip?trip.dropoffs.reduce((sum,d)=>sum+d.totalFare,0):0;
   const todayFare=getTodayTotalFare(true);
-  const todayCount=getTrips().filter(t=>isToday(t.timestamp)).length + (trip?1:0);
+  const todayCount=getTrips().filter(t=>isToday(t.timestamp)).length+(trip&&trip.dropoffs.length>0?1:0);
 
   document.getElementById('inc-trip-fare').textContent=formatPeso(tripFare);
   document.getElementById('inc-total-fare').textContent=formatPeso(todayFare);
   document.getElementById('inc-trip-count').textContent=todayCount+' trip'+(todayCount!==1?'s':'');
 }
 
-function updateRideControls() {
-  const wrap=document.getElementById('ride-controls');
-  if(rideState==='idle'){
-    wrap.innerHTML=`<button class="btn-primary-green" onclick="startRide()"><i class="bi bi-play-fill"></i> Start Ride</button>`;
-  } else if(rideState==='active'){
-    wrap.innerHTML=`
-      <button class="btn-outline-green" onclick="pauseRide()" style="flex:1;"><i class="bi bi-pause-fill"></i> Pause</button>
-      <button class="btn-primary-green" onclick="endTrip()" style="flex:1;background:linear-gradient(135deg,#EF4444,#B91C1C);box-shadow:0 8px 24px rgba(239,68,68,0.3);"><i class="bi bi-stop-fill"></i> End Trip</button>`;
-  } else if(rideState==='paused'){
-    wrap.innerHTML=`
-      <button class="btn-outline-green" onclick="resumeRide()" style="flex:1;"><i class="bi bi-play-fill"></i> Resume</button>
-      <button class="btn-primary-green" onclick="endTrip()" style="flex:1;background:linear-gradient(135deg,#EF4444,#B91C1C);box-shadow:0 8px 24px rgba(239,68,68,0.3);"><i class="bi bi-stop-fill"></i> End Trip</button>`;
-  }
-}
-
-function startRide() {
-  rideState='active'; clearInterval(shiftInterval);
-  shiftInterval=setInterval(()=>{ shiftElapsed++; document.getElementById('shift-timer').textContent=formatDuration(shiftElapsed); const t=getActiveTrip(); if(t){ t.elapsedSeconds=shiftElapsed; saveData(KEYS.ACTIVE,t); } },1000);
-  updateRideControls(); showToast('Ride started!','success','bi bi-play-circle-fill');
-}
-function pauseRide() {
-  rideState='paused'; clearInterval(shiftInterval);
-  updateRideControls(); showToast('Ride paused','warning','bi bi-pause-circle-fill');
-}
-function resumeRide() {
-  rideState='active'; clearInterval(shiftInterval);
-  shiftInterval=setInterval(()=>{ shiftElapsed++; document.getElementById('shift-timer').textContent=formatDuration(shiftElapsed); const t=getActiveTrip(); if(t){ t.elapsedSeconds=shiftElapsed; saveData(KEYS.ACTIVE,t); } },1000);
-  updateRideControls(); showToast('Ride resumed','success','bi bi-play-circle-fill');
-}
-
 function endTrip() {
-  clearInterval(shiftInterval); shiftInterval=null; rideState='idle';
-  const trip=getActiveTrip(); if(!trip){ showScreen('getstarted'); return; }
+  const trip=getActiveTrip();
+  if(!trip||trip.dropoffs.length===0){
+    showToast('Add at least one drop-off first!','warning','bi bi-exclamation-triangle-fill');
+    return;
+  }
+  clearInterval(shiftInterval); shiftInterval=null;
 
   trip.status='completed';
   trip.duration=shiftElapsed;
   trip.passengers=trip.dropoffs.length;
   trip.totalFare=trip.dropoffs.reduce((sum,d)=>sum+d.totalFare,0);
   trip.totalDistance=trip.dropoffs.reduce((sum,d)=>sum+d.distance,0);
-  // Net income per trip = just the fare (rent is handled at End of Day)
   trip.netIncome=trip.totalFare;
   trip.rentCost=0;
 
   const trips=getTrips(); trips.push(trip);
   saveData(KEYS.TRIPS,trips); saveData(KEYS.ACTIVE,null);
   showScreen('tripsummary');
+}
+
+function confirmEndTrip() {
+  const trip=getActiveTrip();
+  if(!trip||trip.dropoffs.length===0){
+    showToast('No drop-offs logged yet for this trip!','warning','bi bi-exclamation-triangle-fill');
+    return;
+  }
+  showConfirmModal(
+    'End Trip?',
+    `Save this trip with ${trip.dropoffs.length} passenger${trip.dropoffs.length>1?'s':''} and ${formatPeso(trip.dropoffs.reduce((s,d)=>s+d.totalFare,0))} fare?`,
+    ()=>endTrip()
+  );
 }
 
 // ═══════════════════════════════════════════════
@@ -1503,10 +1517,10 @@ function initModalMap(dropNum) {
 
   setTimeout(()=>{
     try {
-      // Start map centered on UM Matina Gate (Gravahan St)
+      // Zoom 14 shows the full 3km boundary circle clearly
       modalMap=L.map('modal-map-container',{
         center:[s.centerLat, s.centerLng],
-        zoom:16,
+        zoom:14,
         zoomControl:false,
         attributionControl:false,
         dragging:true,
@@ -1517,23 +1531,23 @@ function initModalMap(dropNum) {
 
       L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ subdomains:'abcd', maxZoom:20 }).addTo(modalMap);
 
-      // Boundary circle
+      // Boundary circle — clearly visible at zoom 14
       L.circle([s.centerLat,s.centerLng],{
         radius:s.boundaryRadius*1000,
-        color:'#10B981', weight:1.5, dashArray:'6 3',
-        fillColor:'#10B981', fillOpacity:0.07
+        color:'#10B981', weight:2.5, dashArray:'8 4',
+        fillColor:'#10B981', fillOpacity:0.08
       }).addTo(modalMap);
 
-      // UM Matina Gate marker
+      // TODA marker
       L.marker([s.centerLat,s.centerLng],{ icon:L.divIcon({
-        html:`<div style="background:#047857;color:white;font-size:8px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.2);font-family:Lexend;">🎓 UM Matina Gate</div>`,
-        iconSize:[110,20], iconAnchor:[55,10], className:''
+        html:`<div style="background:#047857;color:white;font-size:8px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.2);font-family:Lexend;">🛺 TODA – UM Gravahan</div>`,
+        iconSize:[130,20], iconAnchor:[65,10], className:''
       })}).addTo(modalMap);
 
-      // Driver dot at gate
+      // TODA center dot (blue = driver/base)
       L.marker([s.centerLat,s.centerLng],{ icon:L.divIcon({
-        html:`<div style="width:12px;height:12px;background:#3B82F6;border:2px solid white;border-radius:50%;box-shadow:0 2px 6px rgba(59,130,246,0.5);"></div>`,
-        iconSize:[12,12], iconAnchor:[6,6], className:''
+        html:`<div style="width:14px;height:14px;background:#3B82F6;border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(59,130,246,0.6);"></div>`,
+        iconSize:[14,14], iconAnchor:[7,7], className:''
       })}).addTo(modalMap);
 
       // ── TAP / CLICK to place pin ──
@@ -1546,6 +1560,9 @@ function initModalMap(dropNum) {
     } catch(e){ console.warn('Modal map error:',e); }
   }, 100);
 }
+
+function modalMapZoomIn()  { if(modalMap) modalMap.setZoom(modalMap.getZoom()+1); }
+function modalMapZoomOut() { if(modalMap) modalMap.setZoom(modalMap.getZoom()-1); }
 
 function placePinOnModalMap(lat, lng, dropNum) {
   if(!modalMap) return;
@@ -1567,14 +1584,28 @@ function placePinOnModalMap(lat, lng, dropNum) {
   currentDropoffLng=lng;
   pinPlaced=true;
 
-  // Recalculate distance & fare based on tapped location
-  const dist=parseFloat(haversineDistance(lat,lng,s.centerLat,s.centerLng).toFixed(1));
-  const outside=isOutsideBoundary(lat,lng);
+  // Check inside/outside boundary
+  const distFromTODA=haversineDistance(lat,lng,s.centerLat,s.centerLng);
+  const outside=distFromTODA > s.boundaryRadius;
   const boundaryFee=outside?s.boundaryFee:0;
   const total=s.baseFare+boundaryFee;
 
+  // Zone indicator
+  const zoneEl=document.getElementById('modal-zone-indicator');
+  if(outside){
+    zoneEl.style.display='block';
+    zoneEl.style.background='#FEF3C7';
+    zoneEl.style.color='#92400E';
+    zoneEl.innerHTML=`<i class="bi bi-exclamation-triangle-fill"></i> Outside boundary · +₱${s.boundaryFee}`;
+  } else {
+    zoneEl.style.display='block';
+    zoneEl.style.background='var(--emerald-50)';
+    zoneEl.style.color='var(--emerald-800)';
+    zoneEl.innerHTML=`<i class="bi bi-check-circle-fill"></i> Inside boundary`;
+  }
+
   // Update modal UI
-  document.getElementById('modal-dist').textContent=`${dist} km`;
+  document.getElementById('modal-dist').textContent=`${distFromTODA.toFixed(1)} km`;
   document.getElementById('modal-boundary').textContent=formatPeso(boundaryFee);
   document.getElementById('modal-outside-badge').style.display=outside?'inline':'none';
   document.getElementById('modal-total').textContent=formatPeso(total);
@@ -1590,20 +1621,16 @@ function placePinOnModalMap(lat, lng, dropNum) {
 
   // Update pending dropoff data
   window._pendingDropoff={
-    dist, outside, boundaryFee, total, baseFare:s.baseFare, num:dropNum
+    dist: parseFloat(distFromTODA.toFixed(1)), outside, boundaryFee, total, baseFare:s.baseFare, num:dropNum
   };
 
   // Enable confirm button
   const confirmBtn=document.getElementById('btn-confirm-dropoff');
   confirmBtn.classList.remove('confirm-btn-disabled');
-  confirmBtn.innerHTML=`<i class="bi bi-check-circle-fill"></i> Confirm Drop-off Here`;
+  confirmBtn.innerHTML=`<i class="bi bi-check-circle-fill"></i> Confirm Drop-off Here${outside?' (+₱'+s.boundaryFee+' boundary fee)':''}`;
 
-  // Update outside zone border
-  if(outside){
-    document.querySelector('.modal-map-mini').style.borderColor='#FCD34D';
-  } else {
-    document.querySelector('.modal-map-mini').style.borderColor='var(--emerald-100)';
-  }
+  // Update border color based on zone
+  document.querySelector('.modal-map-mini').style.borderColor=outside?'#FCD34D':'var(--emerald-100)';
 }
 
 // ═══════════════════════════════════════════════
@@ -1612,7 +1639,6 @@ function placePinOnModalMap(lat, lng, dropNum) {
 let currentDropoffLat=7.063822, currentDropoffLng=125.598741;
 
 function openDropoffModal() {
-  if(rideState!=='active'){ showToast('Please start the ride first!','warning','bi bi-exclamation-triangle-fill'); return; }
   const trip=getActiveTrip();
   const dropNum=trip?trip.dropoffs.length+1:1;
   const s=getSettings();
@@ -1638,6 +1664,8 @@ function closeDropoffModal() {
   document.getElementById('modal-passenger').classList.remove('open');
   document.getElementById('modal-backdrop').classList.remove('visible');
   document.querySelector('.modal-map-mini').style.borderColor='var(--emerald-100)';
+  const zoneEl=document.getElementById('modal-zone-indicator');
+  if(zoneEl) zoneEl.style.display='none';
   pinPlaced=false;
   if(modalMap){ try{ modalMap.remove(); }catch(e){} modalMap=null; }
 }
@@ -1828,7 +1856,7 @@ function confirmClearHistory(){
 function confirmSignOut(){
   showConfirmModal('Sign Out','All data will be removed from this device. Are you sure?',()=>{
     [KEYS.DRIVER,KEYS.TRIPS,KEYS.ACTIVE,KEYS.SETTINGS].forEach(k=>localStorage.removeItem(k));
-    rideState='idle'; clearInterval(shiftInterval); shiftInterval=null; shiftElapsed=0;
+    clearInterval(shiftInterval); shiftInterval=null; shiftElapsed=0;
     document.getElementById('bottom-nav').style.display='none';
     showScreen('landing'); showToast('Signed out','success');
   });
