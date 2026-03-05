@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>RouteMate – Driver Edition</title>
+
+<!-- Fonts: Lexend (headings/UI) + Roboto (body) -->
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+<!-- Bootstrap 5.3 -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+:root {
+  --emerald-900: #064E3B;
+  --emerald-800: #065F46;
+  --emerald-700: #047857;
+  --emerald-600: #059669;
+  --emerald-500: #10B981;
+  --emerald-400: #34D399;
+  --emerald-100: #D1FAE5;
+  --emerald-50:  #ECFDF5;
+  --white:       #FFFFFF;
+  --gray-50:     #F9FAFB;
+  --gray-100:    #F3F4F6;
+  --gray-200:    #E5E7EB;
+  --gray-300:    #D1D5DB;
+  --gray-400:    #9CA3AF;
+  --gray-500:    #6B7280;
+  --gray-600:    #4B5563;
+  --gray-700:    #374151;
+  --gray-900:    #111827;
+  --red-500:     #EF4444;
+  --red-50:      #FEF2F2;
+  --bg:          #F3F4F6;
+  --font-head:   'Lexend', sans-serif;
+  --font-body:   'Roboto', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  background: linear-gradient(135deg, #0a1628 0%, #0d2218 100%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 20px 0 40px;
+}
+
+h1,h2,h3,h4,h5,h6,
+.font-head { font-family: var(--font-head); }
+
+/* ── Screen switcher ── */
+#screen-switcher {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  justify-content: center; margin-bottom: 16px;
+  max-width: 500px; padding: 0 10px;
+}
+#screen-switcher button {
+  background: rgba(255,255,255,0.1); border: none; color: white;
+  font-size: 11px; font-family: var(--font-body);
+  padding: 5px 10px; border-radius: 20px; cursor: pointer; transition: all 0.2s;
+}
+#screen-switcher button:hover { background: rgba(255,255,255,0.2); }
+#screen-switcher button.active { background: linear-gradient(135deg,var(--emerald-500),var(--emerald-700)); }
+
+/* ── Phone frame ── */
+#phone-wrapper { position: relative; }
+#phone-frame {
+  width: 390px; min-height: 844px; border-radius: 48px;
+  box-shadow: 0 40px 100px rgba(0,0,0,0.6), 0 0 0 10px #1C1C1E, 0 0 0 12px #2C2C2E;
+  overflow: hidden; position: relative; background: var(--bg);
+}
+#notch {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 126px; height: 34px; background: #0a0a0a;
+  border-radius: 0 0 20px 20px; z-index: 999;
+}
+#app-container {
+  height: 844px; overflow-y: auto; overflow-x: hidden;
+  position: relative; background: var(--bg); scrollbar-width: none;
+}
+#app-container::-webkit-scrollbar { display: none; }
+
+/* ── Status bar ── */
+#status-bar {
+  height: 44px; background: transparent; display: flex;
+  align-items: flex-end; justify-content: space-between;
+  padding: 0 24px 6px; position: absolute; top: 0; left: 0; right: 0;
+  z-index: 50; pointer-events: none;
+}
+#status-bar .time { font-size: 15px; font-weight: 600; color: white; font-family: var(--font-head); }
+#status-bar .icons { display: flex; gap: 5px; align-items: center; }
+#status-bar .icons i { font-size: 13px; color: white; }
+
+/* ── Screens ── */
+.screen { display: none; flex-direction: column; min-height: 844px; position: relative; }
+.screen.active { display: flex; }
+
+/* ── Buttons ── */
+.btn-primary-green {
+  background: linear-gradient(135deg, var(--emerald-500), var(--emerald-700));
+  border: none; color: white; font-family: var(--font-head);
+  font-weight: 600; font-size: 15px; padding: 14px 24px;
+  border-radius: 16px; width: 100%; cursor: pointer;
+  transition: all 0.2s; box-shadow: 0 8px 32px rgba(5,150,105,0.28);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-primary-green:active { transform: scale(0.97); }
+
+.btn-outline-green {
+  background: transparent; border: 2px solid var(--emerald-500);
+  color: var(--emerald-600); font-family: var(--font-head);
+  font-weight: 600; font-size: 15px; padding: 12px 24px;
+  border-radius: 16px; width: 100%; cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-outline-green:active { transform: scale(0.97); }
+
+.btn-danger-outline {
+  background: transparent; border: 2px solid var(--red-500);
+  color: var(--red-500); font-family: var(--font-head);
+  font-weight: 600; font-size: 15px; padding: 12px 24px;
+  border-radius: 16px; width: 100%; cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-danger-outline:active { transform: scale(0.97); }
+
+/* ── Gradient header ── */
+.gradient-header {
+  background: linear-gradient(135deg, var(--emerald-600), var(--emerald-900));
+  padding: 48px 24px 28px; border-radius: 0 0 32px 32px; position: relative;
+}
+.gradient-header h1,.gradient-header h2,.gradient-header p,.gradient-header span { color: white; }
+
+/* ── Inputs ── */
+.input-group-custom { position: relative; margin-bottom: 16px; }
+.input-group-custom label {
+  display: block; font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1.2px;
+  color: var(--gray-500); margin-bottom: 6px; font-family: var(--font-head);
+}
+.input-group-custom input {
+  width: 100%; padding: 13px 16px 13px 44px;
+  border: 1.5px solid var(--gray-200); border-radius: 14px;
+  font-family: var(--font-body); font-size: 15px; color: var(--gray-900);
+  background: var(--gray-50); outline: none; transition: all 0.2s;
+}
+.input-group-custom input:focus {
+  border-color: var(--emerald-500); background: white;
+  box-shadow: 0 0 0 3px rgba(16,185,129,0.12);
+}
+.input-icon {
+  position: absolute; bottom: 13px; left: 14px;
+  font-size: 17px; color: var(--gray-400);
+}
+.error-msg { color: var(--red-500); font-size: 12px; margin-top: 4px; display: none; font-family: var(--font-body); }
+.error-msg.visible { display: block; animation: shake 0.3s ease; }
+.input-error { border-color: var(--red-500) !important; }
+
+/* ── Segmented control ── */
+.seg-control { display: flex; background: var(--gray-100); border-radius: 14px; padding: 4px; gap: 4px; }
+.seg-btn {
+  flex: 1; padding: 10px; border: none; border-radius: 10px;
+  font-family: var(--font-head); font-size: 14px; font-weight: 500;
+  color: var(--gray-500); background: transparent; cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.seg-btn.active {
+  background: linear-gradient(135deg, var(--emerald-500), var(--emerald-700));
+  color: white; font-weight: 600; box-shadow: 0 4px 12px rgba(5,150,105,0.3);
+}
+
+/* ── Pulse dot ── */
+.pulse-dot {
+  width: 8px; height: 8px; background: var(--emerald-400);
+  border-radius: 50%; display: inline-block; animation: pulse-anim 2s infinite;
+}
+
+/* ── Bottom nav ── */
+#bottom-nav {
+  position: sticky; bottom: 0; width: 100%; height: 74px;
+  background: white; border-top: 1px solid var(--gray-100);
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+  display: flex; align-items: center; justify-content: space-around;
+  padding-bottom: 10px; z-index: 100;
+}
+.nav-tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  gap: 2px; background: transparent; border: none; cursor: pointer;
+  padding: 6px 4px; transition: all 0.2s;
+}
+.nav-icon-wrap {
+  width: 44px; height: 30px; border-radius: 15px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+}
+.nav-tab.active .nav-icon-wrap { background: var(--emerald-50); }
+.nav-tab .nav-label { font-family: var(--font-head); font-size: 10px; font-weight: 400; color: var(--gray-400); }
+.nav-tab.active .nav-label { color: var(--emerald-600); font-weight: 700; }
+.nav-tab i { font-size: 19px; color: var(--gray-900); }
+.nav-tab.active i { color: var(--emerald-700); }
+
+/* ── Screen content wrappers ── */
+.screen-content { padding: 16px 16px 0; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.screen-content-with-nav { padding: 16px 16px 80px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+
+/* ===== SCREEN 1: LANDING ===== */
+#screen-landing {
+  background: white;
+  background-image: radial-gradient(ellipse at top right, var(--emerald-50) 0%, transparent 60%);
+}
+.logo-box {
+  width: 80px; height: 80px;
+  background: linear-gradient(135deg, var(--emerald-500), var(--emerald-700));
+  border-radius: 24px; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 32px rgba(5,150,105,0.35);
+}
+.app-name { font-size: 32px; font-weight: 800; color: var(--gray-900); letter-spacing: -1px; font-family: var(--font-head); }
+.driver-badge {
+  background: var(--emerald-50); color: var(--emerald-700); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1.2px; border: 1px solid var(--emerald-100);
+  border-radius: 20px; padding: 4px 12px; font-family: var(--font-head);
+}
+.hero-card {
+  margin: 0 20px; background: white; border-radius: 28px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.10); padding: 28px 24px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  animation: fadeUp 0.5s ease both;
+}
+.hero-illus {
+  width: 140px; height: 90px; border: 2px dashed var(--emerald-100);
+  border-radius: 20px; background: radial-gradient(ellipse at center, var(--emerald-50), white);
+  display: flex; align-items: center; justify-content: center;
+}
+.feature-pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.feature-pill {
+  background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 12px;
+  padding: 6px 12px; font-size: 12px; font-weight: 500; color: var(--gray-700);
+  font-family: var(--font-body); display: flex; align-items: center; gap: 5px;
+}
+
+/* ===== SCREEN 2: LOGIN ===== */
+#screen-login { background: white; }
+.back-btn {
+  background: rgba(255,255,255,0.15); border: none; color: white;
+  width: 36px; height: 36px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; margin-bottom: 16px; transition: background 0.2s; font-size: 16px;
+}
+.back-btn:hover { background: rgba(255,255,255,0.25); }
+.info-banner {
+  background: var(--emerald-50); border-radius: 14px; padding: 12px 16px;
+  display: flex; align-items: center; gap: 10px; margin-bottom: 24px;
+  font-size: 13px; color: var(--emerald-700); font-family: var(--font-body);
+}
+
+/* ===== SCREEN 3: GET STARTED ===== */
+#screen-getstarted { background: var(--bg); }
+.zone-card {
+  background: white; border-radius: 24px; padding: 16px 20px;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+}
+.zone-icon {
+  width: 44px; height: 44px; background: var(--emerald-50);
+  border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 20px;
+}
+.stats-row { display: flex; gap: 12px; }
+.stat-card {
+  flex: 1; background: white; border-radius: 20px; padding: 16px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+}
+.stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--gray-400); margin-bottom: 4px; font-family: var(--font-head); }
+.stat-value { font-size: 28px; font-weight: 700; color: var(--gray-900); font-family: var(--font-head); }
+.stat-unit { font-size: 12px; color: var(--gray-500); font-family: var(--font-body); }
+
+/* ===== SCREEN 4: DASHBOARD ===== */
+#screen-dashboard { background: var(--bg); }
+.shift-timer {
+  font-size: 28px; font-weight: 700; color: white;
+  font-variant-numeric: tabular-nums; letter-spacing: -1px; font-family: var(--font-head);
+}
+.status-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.15); border-radius: 20px;
+  padding: 4px 12px; font-size: 12px; font-weight: 600; color: white; font-family: var(--font-head);
+}
+.dropoff-counter-card {
+  background: white; border-radius: 24px; padding: 20px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+}
+.dropoff-progress { display: flex; gap: 6px; margin: 12px 0; }
+.progress-seg {
+  flex: 1; height: 8px; border-radius: 4px; background: var(--gray-100); transition: background 0.3s;
+}
+.progress-seg.filled { background: linear-gradient(90deg, var(--emerald-500), var(--emerald-400)); }
+
+.map-card { background: white; border-radius: 24px; padding: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.07); overflow: hidden; }
+#map-container { height: 220px; border-radius: 16px; overflow: hidden; position: relative; }
+.map-badge {
+  position: absolute; top: 10px; left: 10px; background: white;
+  color: var(--emerald-700); font-size: 11px; font-weight: 700;
+  padding: 4px 10px; border-radius: 20px; z-index: 500;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15); font-family: var(--font-head);
+}
+.driver-dot {
+  width: 16px; height: 16px; background: var(--emerald-500);
+  border: 3px solid white; border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(5,150,105,0.5); animation: pulse-anim 2s infinite;
+}
+.income-card { background: white; border-radius: 24px; padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+.income-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
+.income-row:not(:last-child) { border-bottom: 1px solid var(--gray-100); }
+.income-label { font-size: 14px; color: var(--gray-500); font-family: var(--font-body); }
+.income-value { font-size: 15px; font-weight: 600; color: var(--gray-900); font-family: var(--font-head); }
+.income-net { font-size: 24px; font-weight: 700; font-family: var(--font-head); }
+.income-net.positive { color: var(--emerald-600); }
+.income-net.negative { color: var(--red-500); }
+.ride-controls { display: flex; gap: 10px; }
+
+/* ── Rent info banner ── */
+.rent-info-banner {
+  background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 14px;
+  padding: 10px 14px; display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: #92400E; font-family: var(--font-body);
+}
+
+/* ===== MODAL ===== */
+#modal-passenger {
+  position: fixed; bottom: 0; left: 50%;
+  transform: translateX(-50%) translateY(100%);
+  width: 390px; background: white; border-radius: 28px 28px 0 0;
+  z-index: 1000; transition: transform 0.35s cubic-bezier(0.34,1.3,0.64,1); padding: 0 0 32px;
+}
+#modal-passenger.open { transform: translateX(-50%) translateY(0); }
+#modal-backdrop {
+  position: fixed; inset: 0; background: rgba(17,24,39,0.5);
+  backdrop-filter: blur(4px); z-index: 999; opacity: 0;
+  pointer-events: none; transition: opacity 0.3s;
+}
+#modal-backdrop.visible { opacity: 1; pointer-events: all; }
+.drag-handle { width: 40px; height: 4px; background: var(--gray-200); border-radius: 2px; margin: 12px auto 20px; }
+.modal-detail-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; }
+.modal-detail-row:not(:last-child) { border-bottom: 1px solid var(--gray-100); }
+.detail-label { font-size: 14px; color: var(--gray-500); font-family: var(--font-body); }
+.detail-value { font-size: 15px; font-weight: 600; color: var(--gray-900); font-family: var(--font-head); }
+.outside-badge {
+  background: #FEF3C7; color: #92400E; font-size: 11px;
+  font-weight: 600; padding: 2px 8px; border-radius: 8px; font-family: var(--font-head);
+}
+
+/* Map pin location — tap to drop */
+.modal-map-mini {
+  height: 200px; border-radius: 16px; overflow: hidden;
+  border: 2px solid var(--emerald-100); margin-bottom: 14px; position: relative;
+  cursor: crosshair;
+}
+.modal-map-mini-label {
+  position: absolute; bottom: 8px; left: 8px; z-index: 500;
+  background: var(--gray-900); color: white; font-size: 11px;
+  font-weight: 600; padding: 3px 8px; border-radius: 8px; font-family: var(--font-head);
+}
+.modal-tap-hint {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  z-index: 500; background: rgba(5,150,105,0.92); color: white;
+  font-size: 11px; font-weight: 600; padding: 5px 12px; border-radius: 20px;
+  font-family: var(--font-head); white-space: nowrap;
+  display: flex; align-items: center; gap: 5px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  transition: opacity 0.4s;
+}
+.modal-tap-hint.hidden { opacity: 0; pointer-events: none; }
+.confirm-btn-disabled { opacity: 0.45; pointer-events: none; cursor: not-allowed; }
+@keyframes pinPulse {
+  0%   { transform: rotate(-45deg) scale(1);    box-shadow: 0 4px 16px rgba(5,150,105,0.5); }
+  50%  { transform: rotate(-45deg) scale(1.14); box-shadow: 0 6px 24px rgba(5,150,105,0.9); }
+  100% { transform: rotate(-45deg) scale(1);    box-shadow: 0 4px 16px rgba(5,150,105,0.5); }
+}
+.pin-placed { animation: pinPulse 0.7s ease 0s 2; }
+
+/* ===== TOAST ===== */
+#toast-container {
+  position: absolute; top: 56px; left: 0; right: 0; z-index: 2000;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+}
+.toast-msg {
+  background: var(--gray-900); color: white; font-family: var(--font-body);
+  font-size: 13px; font-weight: 500; padding: 10px 20px; border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25); animation: toastSlide 0.3s ease both; pointer-events: none;
+  display: flex; align-items: center; gap: 8px;
+}
+.toast-msg.success { background: var(--emerald-700); }
+.toast-msg.error { background: var(--red-500); }
+.toast-msg.warning { background: #D97706; }
+.toast-msg.fade-out { animation: toastFade 0.3s ease both; }
+
+/* ===== SCREEN 5: TRIP SUMMARY ===== */
+#screen-tripsummary { background: var(--bg); }
+.checkmark-circle {
+  width: 72px; height: 72px; background: rgba(255,255,255,0.2); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 36px;
+  animation: scaleIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both; margin: 0 auto 12px;
+}
+.net-hero-card { border-radius: 24px; padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.07); text-align: center; }
+.net-hero-card.positive { background: white; border: 2px solid var(--emerald-100); }
+.net-hero-card.negative { background: white; border: 2px solid #FCA5A5; }
+.net-amount { font-size: 48px; font-weight: 800; letter-spacing: -2px; font-family: var(--font-head); }
+.net-amount.positive { color: var(--emerald-600); }
+.net-amount.negative { color: var(--red-500); }
+.breakdown-card { background: white; border-radius: 24px; padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+.breakdown-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
+.breakdown-row:not(:last-child) { border-bottom: 1px solid var(--gray-100); }
+.b-label { font-size: 14px; color: var(--gray-500); display: flex; align-items: center; gap: 8px; font-family: var(--font-body); }
+.b-value { font-size: 15px; font-weight: 700; color: var(--gray-900); font-family: var(--font-head); }
+.b-value.red { color: var(--red-500); }
+
+/* ===== SCREEN 6: HISTORY ===== */
+#screen-history { background: var(--bg); }
+.filter-tabs-wrap { display: flex; gap: 8px; overflow-x: auto; padding: 0 4px; scrollbar-width: none; }
+.filter-tabs-wrap::-webkit-scrollbar { display: none; }
+.filter-tab {
+  background: white; border: 2px solid var(--gray-200); color: var(--gray-500);
+  font-family: var(--font-head); font-size: 13px; font-weight: 600;
+  padding: 7px 18px; border-radius: 20px; cursor: pointer; white-space: nowrap; transition: all 0.2s;
+}
+.filter-tab.active { background: linear-gradient(135deg,var(--emerald-500),var(--emerald-700)); border-color: transparent; color: white; }
+.hist-stats-row { display: flex; gap: 10px; }
+.hist-stat-card { flex: 1; background: white; border-radius: 18px; padding: 14px 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.07); text-align: center; }
+.hist-stat-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-400); margin-bottom: 4px; font-family: var(--font-head); }
+.hist-stat-value { font-size: 20px; font-weight: 700; color: var(--gray-900); font-family: var(--font-head); }
+.hist-stat-value.red { color: var(--red-500); }
+.trip-card {
+  background: white; border-radius: 20px; padding: 16px 18px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+}
+.trip-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.trip-card-date { font-size: 14px; font-weight: 700; color: var(--gray-700); font-family: var(--font-head); }
+.trip-card-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px;
+  background: var(--emerald-50); color: var(--emerald-700); font-family: var(--font-head);
+}
+.trip-card-stats { display: flex; gap: 12px; flex-wrap: wrap; }
+.trip-stat-item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--gray-500); font-family: var(--font-body); }
+.trip-card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--gray-100); }
+.trip-card-fare { font-size: 17px; font-weight: 700; color: var(--gray-900); font-family: var(--font-head); }
+.trip-card-net { font-size: 13px; font-weight: 700; font-family: var(--font-head); }
+.trip-card-net.positive { color: var(--emerald-600); }
+.trip-card-net.negative { color: var(--red-500); }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 48px 24px; text-align: center; }
+.empty-state .empty-icon { font-size: 48px; color: var(--gray-300); }
+.empty-state h3 { font-size: 18px; font-weight: 700; color: var(--gray-700); font-family: var(--font-head); }
+.empty-state p { font-size: 14px; color: var(--gray-400); font-family: var(--font-body); }
+
+/* ===== SCREEN 7: SETTINGS ===== */
+#screen-settings { background: var(--bg); }
+.avatar-circle {
+  width: 64px; height: 64px;
+  background: linear-gradient(135deg, var(--emerald-400), var(--emerald-700));
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 26px; font-weight: 700; color: white; font-family: var(--font-head);
+}
+.settings-card { background: white; border-radius: 24px; padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+.settings-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; cursor: pointer; }
+.settings-row:not(:last-child) { border-bottom: 1px solid var(--gray-100); }
+.settings-row-left { display: flex; align-items: center; gap: 12px; }
+.settings-row-icon { width: 38px; height: 38px; background: var(--gray-100); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--gray-900); }
+.settings-row-label { font-size: 14px; font-weight: 500; color: var(--gray-700); font-family: var(--font-body); }
+.settings-row-sublabel { font-size: 11px; color: var(--gray-400); font-family: var(--font-body); }
+.settings-row-value { font-size: 15px; font-weight: 700; color: var(--emerald-600); font-family: var(--font-head); }
+.settings-inline-input {
+  width: 100px; padding: 6px 10px; border: 1.5px solid var(--emerald-400);
+  border-radius: 10px; font-family: var(--font-head); font-size: 14px; font-weight: 700;
+  color: var(--gray-900); text-align: right; outline: none;
+}
+.app-info-row { display: flex; justify-content: space-between; padding: 8px 0; }
+.app-info-row:not(:last-child) { border-bottom: 1px solid var(--gray-100); }
+.app-info-label { font-size: 13px; color: var(--gray-500); font-family: var(--font-body); }
+.app-info-value { font-size: 13px; font-weight: 600; color: var(--gray-700); font-family: var(--font-head); }
+.section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--gray-400); margin-bottom: 8px; font-family: var(--font-head); }
+
+/* ── Confirm modal ── */
+#confirm-modal { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; }
+#confirm-modal.show { display: flex; }
+#confirm-modal-bg { position: absolute; inset: 0; background: rgba(17,24,39,0.5); backdrop-filter: blur(4px); }
+#confirm-modal-box { position: relative; background: white; border-radius: 24px; padding: 28px 24px; width: 320px; z-index: 1; animation: scaleIn 0.3s ease both; }
+#confirm-modal-box h3 { font-family: var(--font-head); }
+#confirm-modal-box p { font-family: var(--font-body); }
+
+/* ── Animations ── */
+@keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+@keyframes pulse-anim { 0%,100% { box-shadow:0 0 0 0 rgba(5,150,105,0.4); } 50% { box-shadow:0 0 0 8px rgba(5,150,105,0); } }
+@keyframes shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-4px); } 75% { transform:translateX(4px); } }
+@keyframes scaleIn { from { transform:scale(0.8); opacity:0; } to { transform:scale(1); opacity:1; } }
+@keyframes toastSlide { from { transform:translateY(-20px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+@keyframes toastFade { from { opacity:1; } to { opacity:0; transform:translateY(-10px); } }
+.anim-d1 { animation: fadeUp 0.4s 0.05s both; }
+.anim-d2 { animation: fadeUp 0.4s 0.10s both; }
+.anim-d3 { animation: fadeUp 0.4s 0.15s both; }
+.anim-d4 { animation: fadeUp 0.4s 0.20s both; }
+
+/* Leaflet override */
+.leaflet-container { font-family: var(--font-body) !important; }
+</style>
+</head>
+<body>
+
+<!-- Dev nav -->
+<div id="screen-switcher">
+  <button onclick="devGo('landing',this)">Landing</button>
+  <button onclick="devGo('login',this)">Login</button>
+  <button onclick="devGo('getstarted',this)">Get Started</button>
+  <button onclick="devGo('dashboard',this)">Dashboard</button>
+  <button onclick="devGo('tripsummary',this)">Summary</button>
+  <button onclick="devGo('history',this)">History</button>
+  <button onclick="devGo('settings',this)">Settings</button>
+</div>
+
+<div id="phone-wrapper">
+<div id="phone-frame">
+  <div id="notch"></div>
+  <div id="app-container">
+
+    <!-- Status bar -->
+    <div id="status-bar">
+      <span class="time" id="status-time">9:41</span>
+      <div class="icons">
+        <i class="bi bi-reception-4"></i>
+        <i class="bi bi-wifi"></i>
+        <i class="bi bi-battery-half"></i>
+      </div>
+    </div>
+
+    <!-- ══════════ SCREEN: LANDING ══════════ -->
+    <div id="screen-landing" class="screen">
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding-top:8px;">
+        <div style="padding:60px 24px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+          <div class="logo-box">
+            <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+              <circle cx="10" cy="32" r="5" stroke="white" stroke-width="2.5" fill="none"/>
+              <circle cx="34" cy="32" r="5" stroke="white" stroke-width="2.5" fill="none"/>
+              <rect x="8" y="18" width="20" height="12" rx="4" fill="white" opacity="0.9"/>
+              <rect x="28" y="22" width="10" height="8" rx="3" fill="white" opacity="0.7"/>
+              <line x1="15" y1="27" x2="33" y2="27" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="28" y1="22" x2="28" y2="18" stroke="white" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="22" cy="16" r="3" fill="white" opacity="0.8"/>
+            </svg>
+          </div>
+          <div class="app-name">RouteMate</div>
+          <div class="driver-badge">Driver Edition</div>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-illus">
+            <svg width="80" height="55" viewBox="0 0 80 55" fill="none">
+              <circle cx="14" cy="42" r="7" stroke="#10B981" stroke-width="2.5" fill="none"/>
+              <circle cx="56" cy="42" r="7" stroke="#10B981" stroke-width="2.5" fill="none"/>
+              <rect x="10" y="22" width="30" height="17" rx="5" fill="#10B981" opacity="0.8"/>
+              <rect x="40" y="27" width="18" height="12" rx="4" fill="#059669" opacity="0.7"/>
+              <line x1="21" y1="35" x2="52" y2="35" stroke="#047857" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2 style="font-size:19px;font-weight:700;color:var(--gray-900);text-align:center;font-family:var(--font-head);">Boundary-Based Route &amp; Income Manager</h2>
+          <p style="font-size:13px;color:var(--gray-500);text-align:center;font-family:var(--font-body);">Track routes, log drop-offs, and monitor your daily income in real time.</p>
+          <div class="feature-pills">
+            <span class="feature-pill"><i class="bi bi-geo-alt-fill"></i> Live Tracking</span>
+            <span class="feature-pill"><i class="bi bi-cash-coin"></i> Income Log</span>
+            <span class="feature-pill"><i class="bi bi-bell-fill"></i> Alerts</span>
+          </div>
+        </div>
+
+        <div style="padding:20px 24px 36px;display:flex;flex-direction:column;gap:12px;animation:fadeUp 0.5s 0.15s both;">
+          <button class="btn-primary-green" onclick="showScreen('login')"><i class="bi bi-rocket-takeoff-fill"></i> Get Started</button>
+          <p style="font-size:13px;color:var(--gray-500);text-align:center;font-family:var(--font-body);">Already set up? <a onclick="showScreen('login')" style="color:var(--emerald-600);font-weight:600;cursor:pointer;">Sign in here</a></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ SCREEN: LOGIN ══════════ -->
+    <div id="screen-login" class="screen">
+      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 36px;border-radius:0 0 32px 32px;">
+        <button class="back-btn" onclick="showScreen('landing')"><i class="bi bi-arrow-left"></i></button>
+        <h1 style="font-size:26px;font-weight:700;color:white;margin-bottom:6px;font-family:var(--font-head);">Welcome back, Driver 👋</h1>
+        <p style="color:rgba(255,255,255,0.65);font-size:14px;font-family:var(--font-body);">Set up your profile to start tracking routes</p>
+      </div>
+      <div style="padding:28px 24px;flex:1;animation:fadeUp 0.4s both;">
+        <div class="info-banner"><i class="bi bi-shield-lock-fill"></i> Your data is stored only on this device. Never shared.</div>
+        <div class="input-group-custom">
+          <label>Full Name</label>
+          <i class="bi bi-person-fill input-icon"></i>
+          <input type="text" id="input-name" placeholder="e.g. Juan dela Cruz">
+          <div class="error-msg" id="err-name">Please enter your name (min 2 characters)</div>
+        </div>
+        <div class="input-group-custom">
+          <label>Email Address</label>
+          <i class="bi bi-envelope-fill input-icon"></i>
+          <input type="email" id="input-email" placeholder="e.g. juan@toda.ph">
+          <div class="error-msg" id="err-email">Please enter a valid email address</div>
+        </div>
+        <div class="input-group-custom" style="padding-left:0;">
+          <label>Vehicle Type</label>
+          <div class="seg-control" style="margin-top:4px;">
+            <button class="seg-btn active" id="seg-rented" onclick="selectVehicle('Rented')"><i class="bi bi-key-fill"></i> Rented</button>
+            <button class="seg-btn" id="seg-owned" onclick="selectVehicle('Owned')"><i class="bi bi-house-fill"></i> Owned</button>
+          </div>
+        </div>
+        <button class="btn-primary-green mt-3" onclick="handleLogin()"><i class="bi bi-arrow-right-circle-fill"></i> Continue</button>
+      </div>
+    </div>
+
+    <!-- ══════════ SCREEN: GET STARTED ══════════ -->
+    <div id="screen-getstarted" class="screen">
+      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 28px;border-radius:0 0 32px 32px;">
+        <p style="font-size:14px;color:rgba(255,255,255,0.7);margin-bottom:4px;font-family:var(--font-body);" id="gs-greeting">Good morning ☀️</p>
+        <h1 style="font-size:26px;font-weight:700;color:white;margin-bottom:6px;font-family:var(--font-head);" id="gs-name">Driver</h1>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="status-pill"><span class="pulse-dot" style="width:6px;height:6px;"></span> Zone A Active</span>
+          <span id="gs-vehicle-badge" class="status-pill"><i class="bi bi-key-fill"></i> Rented</span>
+        </div>
+      </div>
+      <div class="screen-content-with-nav" style="margin-top:0;">
+        <div class="zone-card anim-d1">
+          <div class="zone-icon"><i class="bi bi-geo-alt-fill" style="color:var(--emerald-700);font-size:20px;"></i></div>
+          <div>
+            <div style="font-size:15px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);">UM Matina – Zone A</div>
+            <div style="font-size:12px;color:var(--gray-400);font-family:var(--font-body);">Gravahan St, Matina · Boundary 3 km</div>
+          </div>
+          <div style="margin-left:auto;"><span class="pulse-dot"></span></div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card anim-d2">
+            <div class="stat-label">Today's Trips</div>
+            <div class="stat-value" id="gs-trip-count">0</div>
+            <div class="stat-unit">trips today</div>
+          </div>
+          <div class="stat-card anim-d3">
+            <div class="stat-label">Base Fare</div>
+            <div class="stat-value" id="gs-base-fare">₱15</div>
+            <div class="stat-unit">per drop-off</div>
+          </div>
+        </div>
+        <div style="background:white;border-radius:24px;padding:24px;box-shadow:0 4px 16px rgba(0,0,0,0.07);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;" class="anim-d4">
+          <div style="width:72px;height:72px;background:var(--emerald-50);border-radius:50%;display:flex;align-items:center;justify-content:center;">
+            <i class="bi bi-truck-front-fill" style="font-size:32px;color:var(--emerald-600);"></i>
+          </div>
+          <h2 style="font-size:20px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);">Ready to hit the road?</h2>
+          <p style="font-size:14px;color:var(--gray-500);font-family:var(--font-body);">Start your shift to begin logging passengers and tracking your income.</p>
+          <button class="btn-primary-green" onclick="startShift()"><i class="bi bi-play-circle-fill"></i> Start Shift</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ SCREEN: DASHBOARD ══════════ -->
+    <div id="screen-dashboard" class="screen">
+      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 24px;border-radius:0 0 28px 28px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <p style="font-size:13px;color:rgba(255,255,255,0.7);margin-bottom:2px;font-family:var(--font-body);">Active Shift</p>
+            <h2 style="font-size:20px;font-weight:700;color:white;margin-bottom:6px;font-family:var(--font-head);" id="dash-driver-name">Driver</h2>
+            <span class="status-pill"><span class="pulse-dot" style="width:6px;height:6px;"></span> Zone A Active</span>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10px;color:rgba(255,255,255,0.6);margin-bottom:2px;font-family:var(--font-head);text-transform:uppercase;letter-spacing:1px;">SHIFT TIME</div>
+            <div class="shift-timer" id="shift-timer">00:00:00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="screen-content-with-nav" style="margin-top:2px;">
+        <!-- Drop-off counter -->
+        <div class="dropoff-counter-card anim-d1">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <div>
+              <span style="font-size:22px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);" id="dropoff-count">0</span>
+              <span style="font-size:14px;color:var(--gray-400);font-family:var(--font-body);">/6 passengers</span>
+            </div>
+            <span style="background:var(--emerald-50);color:var(--emerald-700);font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;font-family:var(--font-head);" id="dropoff-remaining">6 remaining</span>
+          </div>
+          <div class="dropoff-progress" id="dropoff-progress">
+            <div class="progress-seg"></div><div class="progress-seg"></div>
+            <div class="progress-seg"></div><div class="progress-seg"></div>
+            <div class="progress-seg"></div><div class="progress-seg"></div>
+          </div>
+          <button class="btn-outline-green" style="font-size:14px;padding:10px;" onclick="openDropoffModal()"><i class="bi bi-plus-circle-fill"></i> Add Drop-off</button>
+        </div>
+
+        <!-- Map -->
+        <div class="map-card anim-d2">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <div style="font-size:14px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);display:flex;align-items:center;gap:6px;"><i class="bi bi-map-fill" style="color:var(--emerald-600);"></i> Live Map</div>
+            <div style="display:flex;gap:6px;">
+              <button onclick="mapZoomIn()" style="width:30px;height:30px;border:1px solid var(--gray-200);background:white;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;"><i class="bi bi-plus"></i></button>
+              <button onclick="mapZoomOut()" style="width:30px;height:30px;border:1px solid var(--gray-200);background:white;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;"><i class="bi bi-dash"></i></button>
+            </div>
+          </div>
+          <div style="position:relative;">
+            <div id="map-container"></div>
+            <div class="map-badge"><span class="pulse-dot" style="width:6px;height:6px;margin-right:4px;"></span> Zone A · 3 km</div>
+          </div>
+        </div>
+
+        <!-- Income summary — gross fares only, rent handled at End of Day -->
+        <div class="income-card anim-d3">
+          <div class="section-title" style="margin-bottom:12px;"><i class="bi bi-wallet2" style="margin-right:6px;"></i>Income Summary</div>
+          <div class="income-row">
+            <span class="income-label">This Trip Fare</span>
+            <span class="income-value" id="inc-trip-fare">₱0.00</span>
+          </div>
+          <div class="income-row">
+            <span class="income-label">Today's Total Fare</span>
+            <span class="income-value" id="inc-total-fare">₱0.00</span>
+          </div>
+          <div class="income-row">
+            <span class="income-label">Today's Trips</span>
+            <span class="income-value" id="inc-trip-count">0 trips</span>
+          </div>
+        </div>
+
+        <!-- Ride controls -->
+        <div class="anim-d4" id="ride-controls-wrap">
+          <div class="ride-controls" id="ride-controls">
+            <button class="btn-primary-green" onclick="startRide()"><i class="bi bi-play-fill"></i> Start Ride</button>
+          </div>
+        </div>
+
+        <!-- END OF DAY button — shows full day summary with rent deduction -->
+        <div class="anim-d4" style="margin-top:2px;">
+          <button class="btn-danger-outline" style="border-color:#D97706;color:#92400E;background:#FFF7ED;" onclick="openEndOfDayModal()">
+            <i class="bi bi-moon-stars-fill" style="color:#D97706;"></i> End of Day — View Full Summary
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════ SCREEN: TRIP SUMMARY ══════════ -->
+    <div id="screen-tripsummary" class="screen">
+      <div class="gradient-header" style="text-align:center;padding:52px 24px 36px;">
+        <div class="checkmark-circle"><i class="bi bi-check-circle-fill" style="font-size:36px;color:white;"></i></div>
+        <h1 style="font-size:26px;font-weight:700;color:white;margin-bottom:4px;font-family:var(--font-head);">Trip Complete!</h1>
+        <p id="summary-datetime" style="color:rgba(255,255,255,0.7);font-size:14px;font-family:var(--font-body);">Today</p>
+      </div>
+      <div class="screen-content-with-nav" style="margin-top:0;">
+
+        <!-- Trip fare hero -->
+        <div style="background:white;border-radius:24px;padding:24px;box-shadow:0 4px 16px rgba(0,0,0,0.07);text-align:center;border:2px solid var(--emerald-100);">
+          <div class="section-title" style="margin-bottom:6px;">Trip Fare Earned</div>
+          <div style="font-size:48px;font-weight:800;letter-spacing:-2px;font-family:var(--font-head);color:var(--emerald-600);" id="summary-net">₱0.00</div>
+          <div style="font-size:13px;color:var(--gray-400);margin-top:4px;font-family:var(--font-body);" id="summary-net-label">Trip income (before daily rent)</div>
+        </div>
+
+        <!-- Today's running total -->
+        <div style="background:white;border-radius:20px;padding:16px 20px;box-shadow:0 4px 16px rgba(0,0,0,0.07);display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--gray-400);font-family:var(--font-head);">Today's Total So Far</div>
+            <div style="font-size:22px;font-weight:800;color:var(--emerald-700);font-family:var(--font-head);" id="summary-today-total">₱0.00</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--gray-400);font-family:var(--font-head);">Trips Today</div>
+            <div style="font-size:22px;font-weight:800;color:var(--gray-900);font-family:var(--font-head);" id="summary-trips-today">0</div>
+          </div>
+        </div>
+
+        <div class="breakdown-card">
+          <div class="section-title" style="margin-bottom:8px;"><i class="bi bi-receipt" style="margin-right:6px;"></i>Trip Breakdown</div>
+          <div class="breakdown-row"><span class="b-label"><i class="bi bi-people-fill"></i> Passengers</span><span class="b-value" id="summary-pax">0</span></div>
+          <div class="breakdown-row"><span class="b-label"><i class="bi bi-signpost-split-fill"></i> Distance</span><span class="b-value" id="summary-dist">0 km</span></div>
+          <div class="breakdown-row"><span class="b-label"><i class="bi bi-cash-stack"></i> Trip Fare</span><span class="b-value" id="summary-fare">₱0.00</span></div>
+          <div class="breakdown-row"><span class="b-label"><i class="bi bi-stopwatch-fill"></i> Duration</span><span class="b-value" id="summary-duration">0:00:00</span></div>
+        </div>
+
+        <!-- Nudge to End of Day -->
+        <div style="background:#FFF7ED;border:1px solid #FED7AA;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:10px;">
+          <i class="bi bi-info-circle-fill" style="color:#D97706;font-size:18px;flex-shrink:0;"></i>
+          <span style="font-size:13px;color:#92400E;font-family:var(--font-body);">Rent deduction is calculated when you tap <strong>End of Day</strong> on the dashboard.</span>
+        </div>
+
+        <button class="btn-outline-green" onclick="copySummary()"><i class="bi bi-clipboard-check-fill"></i> Copy Summary</button>
+        <button class="btn-primary-green" onclick="initNewTrip();showScreen('dashboard');"><i class="bi bi-play-circle-fill"></i> Start New Trip</button>
+        <button class="btn-outline-green" style="margin-bottom:16px;" onclick="showScreen('history')"><i class="bi bi-bar-chart-line-fill"></i> View History</button>
+      </div>
+    </div>
+
+    <!-- ══════════ SCREEN: HISTORY ══════════ -->
+    <div id="screen-history" class="screen">
+      <div class="gradient-header" style="padding:52px 24px 24px;">
+        <h1 style="font-size:24px;font-weight:700;color:white;margin-bottom:2px;font-family:var(--font-head);">Trip History</h1>
+        <p style="color:rgba(255,255,255,0.7);font-size:13px;font-family:var(--font-body);">UM Matina – Zone A</p>
+      </div>
+      <div class="screen-content-with-nav" style="margin-top:2px;">
+        <div class="filter-tabs-wrap">
+          <button class="filter-tab active" id="tab-today" onclick="setHistoryTab('today')">Today</button>
+          <button class="filter-tab" id="tab-weekly" onclick="setHistoryTab('weekly')">Weekly</button>
+          <button class="filter-tab" id="tab-monthly" onclick="setHistoryTab('monthly')">Monthly</button>
+          <button class="filter-tab" id="tab-yearly" onclick="setHistoryTab('yearly')">Yearly</button>
+        </div>
+        <div class="hist-stats-row">
+          <div class="hist-stat-card"><div class="hist-stat-label">Trips</div><div class="hist-stat-value" id="hist-trips">0</div></div>
+          <div class="hist-stat-card"><div class="hist-stat-label">Total Fare</div><div class="hist-stat-value" id="hist-fare" style="font-size:15px;">₱0</div></div>
+          <div class="hist-stat-card"><div class="hist-stat-label">Net Income</div><div class="hist-stat-value" id="hist-net" style="font-size:15px;">₱0</div></div>
+        </div>
+        <div id="hist-trips-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </div>
+
+    <!-- ══════════ SCREEN: SETTINGS ══════════ -->
+    <div id="screen-settings" class="screen">
+      <div class="gradient-header" style="padding:52px 24px 28px;">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div class="avatar-circle" id="set-avatar">J</div>
+          <div>
+            <div style="font-size:18px;font-weight:700;color:white;font-family:var(--font-head);" id="set-name">Driver</div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.7);font-family:var(--font-body);" id="set-email">-</div>
+            <span class="status-pill" style="margin-top:4px;display:inline-flex;" id="set-vehicle-badge"><i class="bi bi-key-fill"></i> Rented</span>
+          </div>
+        </div>
+      </div>
+      <div class="screen-content-with-nav" style="margin-top:2px;">
+
+        <div class="settings-card">
+          <div class="section-title">Vehicle Type</div>
+          <div class="seg-control">
+            <button class="seg-btn active" id="set-seg-rented" onclick="setVehicleType('Rented')"><i class="bi bi-key-fill"></i> Rented</button>
+            <button class="seg-btn" id="set-seg-owned" onclick="setVehicleType('Owned')"><i class="bi bi-house-fill"></i> Owned</button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="section-title">Zone Configuration</div>
+          <div class="settings-row" onclick="editSetting('baseFare')">
+            <div class="settings-row-left">
+              <div class="settings-row-icon"><i class="bi bi-cash-coin"></i></div>
+              <div><div class="settings-row-label">Base Fare</div><div class="settings-row-sublabel">Per drop-off charge</div></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;"><span class="settings-row-value" id="set-base-fare-val">₱15</span><i class="bi bi-chevron-right" style="font-size:11px;color:var(--gray-300);"></i></div>
+          </div>
+          <div class="settings-row" onclick="editSetting('boundaryRadius')">
+            <div class="settings-row-left">
+              <div class="settings-row-icon"><i class="bi bi-rulers"></i></div>
+              <div><div class="settings-row-label">Boundary Radius</div><div class="settings-row-sublabel">Zone boundary distance</div></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;"><span class="settings-row-value" id="set-radius-val">3 km</span><i class="bi bi-chevron-right" style="font-size:11px;color:var(--gray-300);"></i></div>
+          </div>
+          <div class="settings-row" onclick="editSetting('rentCost')">
+            <div class="settings-row-left">
+              <div class="settings-row-icon"><i class="bi bi-car-front-fill"></i></div>
+              <div><div class="settings-row-label">Daily Rent Cost</div><div class="settings-row-sublabel">Deducted once per day</div></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;"><span class="settings-row-value" id="set-rent-val">₱200</span><i class="bi bi-chevron-right" style="font-size:11px;color:var(--gray-300);"></i></div>
+          </div>
+          <div class="settings-row" onclick="editSetting('zone')">
+            <div class="settings-row-left">
+              <div class="settings-row-icon"><i class="bi bi-map-fill"></i></div>
+              <div><div class="settings-row-label">TODA Zone</div><div class="settings-row-sublabel">Zone assignment</div></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;"><span class="settings-row-value" id="set-zone-val" style="max-width:120px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;">UM Matina</span><i class="bi bi-chevron-right" style="font-size:11px;color:var(--gray-300);"></i></div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="section-title">App Info</div>
+          <div class="app-info-row"><span class="app-info-label">Version</span><span class="app-info-value">v2.1.0</span></div>
+          <div class="app-info-row"><span class="app-info-label">Driver ID</span><span class="app-info-value" id="set-driver-id">—</span></div>
+          <div class="app-info-row"><span class="app-info-label">Total Trips All Time</span><span class="app-info-value" id="set-total-trips">0</span></div>
+        </div>
+
+        <div class="settings-card">
+          <div class="section-title">Support</div>
+          <div class="settings-row" onclick="showPrivacyModal()">
+            <div class="settings-row-left"><div class="settings-row-icon"><i class="bi bi-shield-lock-fill"></i></div><div class="settings-row-label">Privacy Policy</div></div>
+            <i class="bi bi-chevron-right" style="font-size:11px;color:var(--gray-300);"></i>
+          </div>
+          <div class="settings-row" onclick="window.open('mailto:admin@toda.ph','_blank')">
+            <div class="settings-row-left"><div class="settings-row-icon"><i class="bi bi-envelope-fill"></i></div><div class="settings-row-label">Contact TODA Admin</div></div>
+            <i class="bi bi-chevron-right" style="font-size:11px;color:var(--gray-300);"></i>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="section-title">Data Management</div>
+          <button class="btn-danger-outline" style="font-size:14px;padding:11px;" onclick="confirmClearHistory()"><i class="bi bi-trash3-fill"></i> Clear Trip History</button>
+        </div>
+
+        <button class="btn-danger-outline" style="margin-bottom:20px;" onclick="confirmSignOut()"><i class="bi bi-box-arrow-left"></i> Sign Out</button>
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav id="bottom-nav" style="display:none;">
+      <button class="nav-tab" id="nav-home" onclick="navTo('dashboard')">
+        <div class="nav-icon-wrap"><i class="bi bi-house-fill"></i></div>
+        <span class="nav-label">Home</span>
+      </button>
+      <button class="nav-tab" id="nav-history" onclick="navTo('history')">
+        <div class="nav-icon-wrap"><i class="bi bi-bar-chart-fill"></i></div>
+        <span class="nav-label">History</span>
+      </button>
+      <button class="nav-tab" id="nav-settings" onclick="navTo('settings')">
+        <div class="nav-icon-wrap"><i class="bi bi-person-fill"></i></div>
+        <span class="nav-label">Profile</span>
+      </button>
+    </nav>
+
+  </div><!-- /app-container -->
+
+  <!-- Drop-off Modal -->
+  <div id="modal-backdrop" onclick="closeDropoffModal()"></div>
+  <div id="modal-passenger">
+    <div class="drag-handle"></div>
+    <div style="padding:0 24px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 style="font-size:20px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);" id="modal-title">Drop-off #1</h3>
+        <button onclick="closeDropoffModal()" style="background:var(--gray-100);border:none;width:36px;height:36px;border-radius:12px;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <!-- Mini map — tap anywhere to place drop-off pin -->
+      <div class="modal-map-mini">
+        <div id="modal-map-container" style="height:100%;width:100%;"></div>
+        <div class="modal-tap-hint" id="modal-tap-hint"><i class="bi bi-hand-index-thumb-fill"></i> Tap map to pin drop-off location</div>
+        <div class="modal-map-mini-label" id="modal-map-label"><i class="bi bi-geo-alt-fill"></i> Tap to place pin</div>
+      </div>
+      <!-- Coords display -->
+      <div id="modal-coords-row" style="display:none;background:var(--gray-50);border-radius:12px;padding:8px 12px;margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+        <i class="bi bi-crosshair" style="color:var(--emerald-600);font-size:14px;"></i>
+        <span style="font-size:12px;color:var(--gray-500);font-family:var(--font-body);">Pinned at:</span>
+        <span style="font-size:12px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);" id="modal-coords-text">—</span>
+      </div>
+      <div class="modal-detail-row">
+        <span class="detail-label">Drop-off Number</span>
+        <span class="detail-value" id="modal-num">#1</span>
+      </div>
+      <div class="modal-detail-row">
+        <span class="detail-label">Distance from base</span>
+        <span class="detail-value" id="modal-dist">1.2 km</span>
+      </div>
+      <div class="modal-detail-row">
+        <span class="detail-label">Base Fare</span>
+        <span class="detail-value" id="modal-base">₱15.00</span>
+      </div>
+      <div class="modal-detail-row" id="modal-boundary-row">
+        <span class="detail-label">Boundary Fee <span class="outside-badge" id="modal-outside-badge">Outside Zone</span></span>
+        <span class="detail-value" id="modal-boundary">₱0.00</span>
+      </div>
+      <div class="modal-detail-row" style="border-top:2px solid var(--gray-100);padding-top:14px;">
+        <span class="detail-label" style="font-weight:700;color:var(--gray-900);font-size:16px;font-family:var(--font-head);">Total</span>
+        <span class="detail-value" style="font-size:20px;font-weight:700;color:var(--emerald-600);" id="modal-total">₱15.00</span>
+      </div>
+      <button class="btn-primary-green mt-3 confirm-btn-disabled" id="btn-confirm-dropoff" onclick="confirmDropoff()"><i class="bi bi-check-circle-fill"></i> Confirm Drop-off</button>
+    </div>
+  </div>
+
+  <!-- ══ END OF DAY MODAL ══ -->
+  <div id="eod-backdrop" onclick="closeEndOfDayModal()" style="position:fixed;inset:0;background:rgba(17,24,39,0.55);backdrop-filter:blur(4px);z-index:1010;opacity:0;pointer-events:none;transition:opacity 0.3s;"></div>
+  <div id="eod-modal" style="position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(100%);width:390px;background:var(--bg);border-radius:28px 28px 0 0;z-index:1011;transition:transform 0.38s cubic-bezier(0.34,1.2,0.64,1);padding:0 0 32px;max-height:90vh;overflow-y:auto;scrollbar-width:none;">
+
+    <div style="padding:0 24px;">
+      <div class="drag-handle"></div>
+
+      <!-- Header -->
+      <div style="text-align:center;margin-bottom:20px;">
+        <div style="width:64px;height:64px;background:linear-gradient(135deg,#D97706,#92400E);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;box-shadow:0 8px 24px rgba(217,119,6,0.35);">
+          <i class="bi bi-moon-stars-fill" style="font-size:28px;color:white;"></i>
+        </div>
+        <h3 style="font-size:22px;font-weight:800;color:var(--gray-900);font-family:var(--font-head);">End of Day Summary</h3>
+        <p style="font-size:13px;color:var(--gray-500);font-family:var(--font-body);" id="eod-date">Today</p>
+      </div>
+
+      <!-- Net income hero -->
+      <div id="eod-net-card" style="background:white;border-radius:20px;padding:20px;text-align:center;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,0.07);border:2px solid var(--emerald-100);">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--gray-400);margin-bottom:6px;font-family:var(--font-head);">Today's Net Income</div>
+        <div style="font-size:44px;font-weight:800;letter-spacing:-2px;font-family:var(--font-head);" id="eod-net-amount">₱0.00</div>
+        <div style="font-size:13px;color:var(--gray-400);margin-top:4px;font-family:var(--font-body);" id="eod-net-label">After rent deduction</div>
+      </div>
+
+      <!-- Breakdown card -->
+      <div style="background:white;border-radius:20px;padding:18px 20px;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,0.07);">
+        <div class="section-title" style="margin-bottom:10px;"><i class="bi bi-receipt-cutoff" style="margin-right:6px;"></i>Day Breakdown</div>
+
+        <div class="breakdown-row">
+          <span class="b-label"><i class="bi bi-arrow-repeat"></i> Total Trips Today</span>
+          <span class="b-value" id="eod-trips">0</span>
+        </div>
+        <div class="breakdown-row">
+          <span class="b-label"><i class="bi bi-people-fill"></i> Total Passengers</span>
+          <span class="b-value" id="eod-pax">0</span>
+        </div>
+        <div class="breakdown-row">
+          <span class="b-label"><i class="bi bi-signpost-split-fill"></i> Total Distance</span>
+          <span class="b-value" id="eod-dist">0 km</span>
+        </div>
+        <div class="breakdown-row">
+          <span class="b-label"><i class="bi bi-cash-stack"></i> Total Fare Earned</span>
+          <span class="b-value" id="eod-total-fare">₱0.00</span>
+        </div>
+        <div class="breakdown-row" id="eod-rent-row" style="display:none;">
+          <span class="b-label"><i class="bi bi-car-front-fill" style="color:var(--red-500);"></i> Rent Deduction</span>
+          <span class="b-value red" id="eod-rent">-₱0.00</span>
+        </div>
+        <div class="breakdown-row" style="border-top:2px solid var(--gray-100);padding-top:14px;margin-top:4px;">
+          <span class="b-label" style="font-weight:700;color:var(--gray-900);font-size:16px;font-family:var(--font-head);">Net Income</span>
+          <span style="font-size:22px;font-weight:800;font-family:var(--font-head);" id="eod-net-inline">₱0.00</span>
+        </div>
+      </div>
+
+      <!-- Per-trip list -->
+      <div style="background:white;border-radius:20px;padding:18px 20px;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,0.07);">
+        <div class="section-title" style="margin-bottom:10px;"><i class="bi bi-list-check" style="margin-right:6px;"></i>Trips Today</div>
+        <div id="eod-trips-list"></div>
+      </div>
+
+      <!-- Copy + Close -->
+      <button class="btn-outline-green" onclick="copyEodSummary()" style="margin-bottom:10px;"><i class="bi bi-clipboard-check-fill"></i> Copy Summary</button>
+      <button class="btn-primary-green" onclick="closeEndOfDayModal()"><i class="bi bi-x-circle-fill"></i> Close</button>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast-container"></div>
+
+  <!-- Confirm modal -->
+  <div id="confirm-modal">
+    <div id="confirm-modal-bg" onclick="closeConfirmModal()"></div>
+    <div id="confirm-modal-box">
+      <h3 style="font-size:20px;font-weight:700;color:var(--gray-900);margin-bottom:8px;" id="confirm-title">Are you sure?</h3>
+      <p style="font-size:14px;color:var(--gray-500);margin-bottom:24px;" id="confirm-msg">This action cannot be undone.</p>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-outline-green" style="flex:1;" onclick="closeConfirmModal()">Cancel</button>
+        <button class="btn-danger-outline" style="flex:1;" id="confirm-ok-btn" onclick="confirmAction()">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /phone-frame -->
+</div><!-- /phone-wrapper -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ═══════════════════════════════════════════════
+// 1. CONSTANTS & CONFIG
+// ═══════════════════════════════════════════════
+const KEYS = {
+  DRIVER:   'routemate_driver',
+  TRIPS:    'routemate_trips',
+  ACTIVE:   'routemate_active_trip',
+  SETTINGS: 'routemate_settings'
+};
+const DEFAULT_SETTINGS = {
+  baseFare: 15, boundaryFee: 5, boundaryRadius: 3,
+  rentCost: 200, zone: 'UM Matina – Zone A',
+  centerLat: 7.063822, centerLng: 125.598741
+};
+
+let rideState    = 'idle';   // idle | active | paused
+let shiftInterval = null;
+let shiftElapsed  = 0;
+let selectedVehicle = 'Rented';
+let confirmCallback = null;
+
+// ═══════════════════════════════════════════════
+// 2. STORAGE HELPERS
+// ═══════════════════════════════════════════════
+function saveData(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+function getData(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+function getSettings() { return Object.assign({}, DEFAULT_SETTINGS, getData(KEYS.SETTINGS) || {}); }
+function getTrips()    { return getData(KEYS.TRIPS)  || []; }
+function getDriver()   { return getData(KEYS.DRIVER); }
+function getActiveTrip(){ return getData(KEYS.ACTIVE); }
+
+// ═══════════════════════════════════════════════
+// 3. UTILITY FUNCTIONS
+// ═══════════════════════════════════════════════
+function formatPeso(amount) {
+  return '₱' + Math.abs(amount).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function formatDuration(secs) {
+  const h=Math.floor(secs/3600), m=Math.floor((secs%3600)/60), s=secs%60;
+  return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
+}
+function formatDisplayDate(ts) {
+  const d=new Date(ts);
+  const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+  let h=d.getHours(), mi=d.getMinutes(), ap=h>=12?'PM':'AM';
+  h=h%12||12;
+  return `${mo} ${d.getDate()} · ${h}:${String(mi).padStart(2,'0')} ${ap}`;
+}
+function formatTime(ts) {
+  const d=new Date(ts); let h=d.getHours(), m=d.getMinutes(), ap=h>=12?'PM':'AM';
+  h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`;
+}
+function formatDate(ts) {
+  const d=new Date(ts);
+  return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getDate();
+}
+function isToday(ts)    { const d=new Date(ts),t=new Date(); return d.toDateString()===t.toDateString(); }
+function isThisWeek(ts) { return Date.now()-ts<=7*864e5; }
+function isThisMonth(ts){ return Date.now()-ts<=30*864e5; }
+function isThisYear(ts) { return Date.now()-ts<=365*864e5; }
+
+function haversineDistance(la1,ln1,la2,ln2) {
+  const R=6371, dLa=(la2-la1)*Math.PI/180, dLn=(ln2-ln1)*Math.PI/180;
+  const a=Math.sin(dLa/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLn/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function isOutsideBoundary(lat,lng) {
+  const s=getSettings();
+  return haversineDistance(lat,lng,s.centerLat,s.centerLng)>s.boundaryRadius;
+}
+function generateTripId() { return 'trip_'+Date.now()+'_'+Math.random().toString(36).substr(2,9); }
+function getGreeting() {
+  const h=new Date().getHours();
+  return h<12?'Good morning ☀️':h<17?'Good afternoon 🌤️':'Good evening 🌙';
+}
+function getTodayTripCount() { return getTrips().filter(t=>isToday(t.timestamp)).length; }
+
+/** Sum of all today's completed trip fares */
+function getTodayTotalFare(includeActiveTrip = true) {
+  const todayCompleted = getTrips().filter(t => isToday(t.timestamp))
+    .reduce((sum,t) => sum+(t.totalFare||0), 0);
+  if (!includeActiveTrip) return todayCompleted;
+  const active = getActiveTrip();
+  const activeFare = active ? active.dropoffs.reduce((s,d)=>s+d.totalFare,0) : 0;
+  return todayCompleted + activeFare;
+}
+
+// Status clock
+function updateStatusClock() {
+  const d=new Date(); let h=d.getHours(), m=d.getMinutes();
+  const el=document.getElementById('status-time');
+  if(el) el.textContent=`${h}:${String(m).padStart(2,'0')}`;
+}
+setInterval(updateStatusClock,15000);
+updateStatusClock();
+
+// ═══════════════════════════════════════════════
+// 4. TOAST
+// ═══════════════════════════════════════════════
+function showToast(message, type='success', icon='') {
+  const c=document.getElementById('toast-container');
+  const t=document.createElement('div');
+  t.className=`toast-msg ${type}`;
+  t.innerHTML=(icon?`<i class="${icon}"></i> `:'')+message;
+  c.appendChild(t);
+  setTimeout(()=>{ t.classList.add('fade-out'); setTimeout(()=>t.remove(),350); },3000);
+}
+
+// ═══════════════════════════════════════════════
+// 5. SCREEN ROUTER
+// ═══════════════════════════════════════════════
+const NAV_SCREENS=['dashboard','history','settings'];
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>{ s.classList.remove('active'); s.style.display='none'; });
+  const sc=document.getElementById('screen-'+id);
+  if(sc){ sc.style.display='flex'; sc.classList.add('active'); }
+  const nav=document.getElementById('bottom-nav');
+  if(NAV_SCREENS.includes(id)){ nav.style.display='flex'; setActiveTab(id); }
+  else nav.style.display='none';
+  if(id==='dashboard')   refreshDashboard();
+  else if(id==='history') loadHistory('today');
+  else if(id==='settings') loadSettingsData();
+  else if(id==='getstarted') loadGetStartedData();
+  else if(id==='tripsummary') loadTripSummary();
+  document.getElementById('app-container').scrollTop=0;
+}
+
+function setActiveTab(sid) {
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  const m={dashboard:'nav-home',history:'nav-history',settings:'nav-settings'};
+  const el=document.getElementById(m[sid]); if(el) el.classList.add('active');
+}
+
+function navTo(id) {
+  if(!getDriver()&&id!=='settings'){ showScreen('login'); return; }
+  showScreen(id);
+}
+
+function devGo(id, btn) {
+  document.querySelectorAll('#screen-switcher button').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  showScreen(id);
+}
+
+// ═══════════════════════════════════════════════
+// 6. LOGIN
+// ═══════════════════════════════════════════════
+function selectVehicle(v) {
+  selectedVehicle=v;
+  document.getElementById('seg-rented').classList.toggle('active',v==='Rented');
+  document.getElementById('seg-owned').classList.toggle('active',v==='Owned');
+}
+function validateLoginForm() {
+  let valid=true;
+  const name=document.getElementById('input-name').value.trim();
+  const email=document.getElementById('input-email').value.trim();
+  const errN=document.getElementById('err-name'), errE=document.getElementById('err-email');
+  if(name.length<2){ errN.classList.add('visible'); document.getElementById('input-name').classList.add('input-error'); valid=false; }
+  else{ errN.classList.remove('visible'); document.getElementById('input-name').classList.remove('input-error'); }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ errE.classList.add('visible'); document.getElementById('input-email').classList.add('input-error'); valid=false; }
+  else{ errE.classList.remove('visible'); document.getElementById('input-email').classList.remove('input-error'); }
+  return valid;
+}
+function handleLogin() {
+  if(!validateLoginForm()) return;
+  saveData(KEYS.DRIVER,{ name:document.getElementById('input-name').value.trim(), email:document.getElementById('input-email').value.trim(), vehicle:selectedVehicle, createdAt:new Date().toISOString().split('T')[0] });
+  if(!getData(KEYS.SETTINGS)) saveData(KEYS.SETTINGS,DEFAULT_SETTINGS);
+  showScreen('getstarted');
+}
+
+// ═══════════════════════════════════════════════
+// 7. GET STARTED
+// ═══════════════════════════════════════════════
+function loadGetStartedData() {
+  const driver=getDriver(); if(!driver) return;
+  document.getElementById('gs-greeting').textContent=getGreeting();
+  document.getElementById('gs-name').textContent=driver.name;
+  document.getElementById('gs-vehicle-badge').innerHTML=driver.vehicle==='Rented'?'<i class="bi bi-key-fill"></i> Rented':'<i class="bi bi-house-fill"></i> Owned';
+  document.getElementById('gs-trip-count').textContent=getTodayTripCount();
+  document.getElementById('gs-base-fare').textContent='₱'+getSettings().baseFare;
+}
+function startShift(){ initNewTrip(); showScreen('dashboard'); }
+
+// ═══════════════════════════════════════════════
+// 8. TRIP MANAGEMENT
+// ═══════════════════════════════════════════════
+function initNewTrip() {
+  const driver=getDriver();
+  const trip={
+    id: generateTripId(),
+    date: new Date().toISOString().split('T')[0],
+    time: formatTime(Date.now()),
+    timestamp: Date.now(),
+    passengers: 0, dropoffs: [],
+    totalDistance: 0, totalFare: 0,
+    netIncome: 0, duration: 0,
+    vehicle: driver?driver.vehicle:'Rented',
+    status: 'active', startTime: Date.now(), elapsedSeconds: 0
+  };
+  saveData(KEYS.ACTIVE, trip);
+  rideState='idle'; shiftElapsed=0;
+  if(shiftInterval){ clearInterval(shiftInterval); shiftInterval=null; }
+}
+
+// ═══════════════════════════════════════════════
+// 9. DASHBOARD
+// ═══════════════════════════════════════════════
+function refreshDashboard() {
+  const driver=getDriver();
+  if(driver) document.getElementById('dash-driver-name').textContent=driver.name;
+  const trip=getActiveTrip();
+  if(trip){ shiftElapsed=trip.elapsedSeconds||0; document.getElementById('shift-timer').textContent=formatDuration(shiftElapsed); updateDropoffDisplay(trip.dropoffs.length); }
+  updateIncomeDisplay();
+  updateRideControls();
+  initMap();
+}
+
+function updateDropoffDisplay(count) {
+  document.getElementById('dropoff-count').textContent=count;
+  document.getElementById('dropoff-remaining').textContent=Math.max(0,6-count)+' remaining';
+  document.querySelectorAll('.progress-seg').forEach((seg,i)=>seg.classList.toggle('filled',i<count));
+}
+
+function updateIncomeDisplay() {
+  const trip=getActiveTrip();
+  const tripFare=trip?trip.dropoffs.reduce((sum,d)=>sum+d.totalFare,0):0;
+  const todayFare=getTodayTotalFare(true);
+  const todayCount=getTrips().filter(t=>isToday(t.timestamp)).length + (trip?1:0);
+
+  document.getElementById('inc-trip-fare').textContent=formatPeso(tripFare);
+  document.getElementById('inc-total-fare').textContent=formatPeso(todayFare);
+  document.getElementById('inc-trip-count').textContent=todayCount+' trip'+(todayCount!==1?'s':'');
+}
+
+function updateRideControls() {
+  const wrap=document.getElementById('ride-controls');
+  if(rideState==='idle'){
+    wrap.innerHTML=`<button class="btn-primary-green" onclick="startRide()"><i class="bi bi-play-fill"></i> Start Ride</button>`;
+  } else if(rideState==='active'){
+    wrap.innerHTML=`
+      <button class="btn-outline-green" onclick="pauseRide()" style="flex:1;"><i class="bi bi-pause-fill"></i> Pause</button>
+      <button class="btn-primary-green" onclick="endTrip()" style="flex:1;background:linear-gradient(135deg,#EF4444,#B91C1C);box-shadow:0 8px 24px rgba(239,68,68,0.3);"><i class="bi bi-stop-fill"></i> End Trip</button>`;
+  } else if(rideState==='paused'){
+    wrap.innerHTML=`
+      <button class="btn-outline-green" onclick="resumeRide()" style="flex:1;"><i class="bi bi-play-fill"></i> Resume</button>
+      <button class="btn-primary-green" onclick="endTrip()" style="flex:1;background:linear-gradient(135deg,#EF4444,#B91C1C);box-shadow:0 8px 24px rgba(239,68,68,0.3);"><i class="bi bi-stop-fill"></i> End Trip</button>`;
+  }
+}
+
+function startRide() {
+  rideState='active'; clearInterval(shiftInterval);
+  shiftInterval=setInterval(()=>{ shiftElapsed++; document.getElementById('shift-timer').textContent=formatDuration(shiftElapsed); const t=getActiveTrip(); if(t){ t.elapsedSeconds=shiftElapsed; saveData(KEYS.ACTIVE,t); } },1000);
+  updateRideControls(); showToast('Ride started!','success','bi bi-play-circle-fill');
+}
+function pauseRide() {
+  rideState='paused'; clearInterval(shiftInterval);
+  updateRideControls(); showToast('Ride paused','warning','bi bi-pause-circle-fill');
+}
+function resumeRide() {
+  rideState='active'; clearInterval(shiftInterval);
+  shiftInterval=setInterval(()=>{ shiftElapsed++; document.getElementById('shift-timer').textContent=formatDuration(shiftElapsed); const t=getActiveTrip(); if(t){ t.elapsedSeconds=shiftElapsed; saveData(KEYS.ACTIVE,t); } },1000);
+  updateRideControls(); showToast('Ride resumed','success','bi bi-play-circle-fill');
+}
+
+function endTrip() {
+  clearInterval(shiftInterval); shiftInterval=null; rideState='idle';
+  const trip=getActiveTrip(); if(!trip){ showScreen('getstarted'); return; }
+
+  trip.status='completed';
+  trip.duration=shiftElapsed;
+  trip.passengers=trip.dropoffs.length;
+  trip.totalFare=trip.dropoffs.reduce((sum,d)=>sum+d.totalFare,0);
+  trip.totalDistance=trip.dropoffs.reduce((sum,d)=>sum+d.distance,0);
+  // Net income per trip = just the fare (rent is handled at End of Day)
+  trip.netIncome=trip.totalFare;
+  trip.rentCost=0;
+
+  const trips=getTrips(); trips.push(trip);
+  saveData(KEYS.TRIPS,trips); saveData(KEYS.ACTIVE,null);
+  showScreen('tripsummary');
+}
+
+// ═══════════════════════════════════════════════
+// END OF DAY MODAL
+// ═══════════════════════════════════════════════
+function openEndOfDayModal() {
+  const driver=getDriver();
+  const s=getSettings();
+  const todayTrips=getTrips().filter(t=>isToday(t.timestamp));
+
+  // Also include active trip if any
+  const activeTrip=getActiveTrip();
+  const allTrips=[...todayTrips];
+
+  const totalFare=allTrips.reduce((sum,t)=>sum+(t.totalFare||0),0);
+  const totalPax=allTrips.reduce((sum,t)=>sum+(t.passengers||t.dropoffs.length||0),0);
+  const totalDist=allTrips.reduce((sum,t)=>sum+(t.totalDistance||0),0);
+  const rent=(driver&&driver.vehicle==='Rented')?s.rentCost:0;
+  const netIncome=totalFare-rent;
+
+  // Header date
+  document.getElementById('eod-date').textContent=new Date().toLocaleDateString('en-PH',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+  // Net hero
+  const netAmountEl=document.getElementById('eod-net-amount');
+  netAmountEl.textContent=(netIncome<0?'-':'')+formatPeso(netIncome);
+  netAmountEl.style.color=netIncome>=0?'var(--emerald-600)':'var(--red-500)';
+  document.getElementById('eod-net-card').style.borderColor=netIncome>=0?'var(--emerald-100)':'#FCA5A5';
+  document.getElementById('eod-net-label').textContent=netIncome>=0?'Great work today! 🎉':'Below rent cost today';
+
+  // Stats
+  document.getElementById('eod-trips').textContent=allTrips.length;
+  document.getElementById('eod-pax').textContent=totalPax+' passengers';
+  document.getElementById('eod-dist').textContent=totalDist.toFixed(1)+' km';
+  document.getElementById('eod-total-fare').textContent=formatPeso(totalFare);
+
+  // Rent row
+  const rentRow=document.getElementById('eod-rent-row');
+  if(driver&&driver.vehicle==='Rented'){
+    rentRow.style.display='flex';
+    document.getElementById('eod-rent').textContent='-'+formatPeso(rent);
+  } else {
+    rentRow.style.display='none';
+  }
+
+  // Net inline
+  const netInlineEl=document.getElementById('eod-net-inline');
+  netInlineEl.textContent=(netIncome<0?'-':'')+formatPeso(netIncome);
+  netInlineEl.style.color=netIncome>=0?'var(--emerald-600)':'var(--red-500)';
+
+  // Per-trip list
+  const listEl=document.getElementById('eod-trips-list');
+  if(!allTrips.length){
+    listEl.innerHTML=`<div style="text-align:center;padding:16px;color:var(--gray-400);font-family:var(--font-body);font-size:13px;">No completed trips yet today.</div>`;
+  } else {
+    listEl.innerHTML=allTrips.map((t,i)=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;${i<allTrips.length-1?'border-bottom:1px solid var(--gray-100);':''}">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);">Trip ${i+1} · ${t.time||formatTime(t.timestamp)}</div>
+          <div style="font-size:11px;color:var(--gray-400);font-family:var(--font-body);">${t.passengers||t.dropoffs.length} pax · ${(t.totalDistance||0).toFixed(1)} km · ${formatDuration(t.duration||0)}</div>
+        </div>
+        <div style="font-size:15px;font-weight:700;color:var(--emerald-600);font-family:var(--font-head);">${formatPeso(t.totalFare||0)}</div>
+      </div>
+    `).join('');
+  }
+
+  // Show modal
+  document.getElementById('eod-backdrop').style.opacity='1';
+  document.getElementById('eod-backdrop').style.pointerEvents='all';
+  document.getElementById('eod-modal').style.transform='translateX(-50%) translateY(0)';
+}
+
+function closeEndOfDayModal() {
+  document.getElementById('eod-backdrop').style.opacity='0';
+  document.getElementById('eod-backdrop').style.pointerEvents='none';
+  document.getElementById('eod-modal').style.transform='translateX(-50%) translateY(100%)';
+}
+
+function copyEodSummary() {
+  const driver=getDriver(); const s=getSettings();
+  const todayTrips=getTrips().filter(t=>isToday(t.timestamp));
+  const totalFare=todayTrips.reduce((sum,t)=>sum+(t.totalFare||0),0);
+  const totalPax=todayTrips.reduce((sum,t)=>sum+(t.passengers||0),0);
+  const rent=(driver&&driver.vehicle==='Rented')?s.rentCost:0;
+  const net=totalFare-rent;
+  const dateStr=new Date().toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'});
+  const text=`RouteMate – End of Day Summary\n${dateStr}\nTrips: ${todayTrips.length}\nPassengers: ${totalPax}\nTotal Fare: ${formatPeso(totalFare)}\nRent Deduction: -${formatPeso(rent)}\nNet Income: ${formatPeso(net)}`;
+  navigator.clipboard&&navigator.clipboard.writeText(text).then(()=>showToast('Summary copied!','success','bi bi-clipboard-check'));
+}
+let map=null, driverMarker=null, dropoffMarkers=[], boundaryCircle=null;
+
+function initMap() {
+  const container=document.getElementById('map-container');
+  if(!container) return;
+  if(map){ try{ map.remove(); }catch(e){} map=null; }
+  container.innerHTML='';
+  setTimeout(()=>{
+    try {
+      map=L.map('map-container',{ center:[7.063822,125.598741], zoom:15, zoomControl:false, attributionControl:false, dragging:true, scrollWheelZoom:false });
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ subdomains:'abcd', maxZoom:20 }).addTo(map);
+      const s=getSettings();
+      boundaryCircle=L.circle([s.centerLat,s.centerLng],{ radius:s.boundaryRadius*1000, color:'#10B981', weight:2, dashArray:'8 4', fillColor:'#10B981', fillOpacity:0.08 }).addTo(map);
+
+      // TODA UM Gravahan marker
+      L.marker([7.063822,125.598741],{ icon:L.divIcon({ html:'<div style="background:#047857;color:white;font-size:9px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.2);font-family:Lexend,sans-serif;">🛺 TODA – UM Gravahan</div>', iconSize:[130,24], iconAnchor:[65,12], className:'' }) }).addTo(map);
+
+      // Driver dot
+      const driverIcon=L.divIcon({ html:'<div class="driver-dot"></div>', iconSize:[20,20], iconAnchor:[10,10], className:'' });
+      driverMarker=L.marker([7.063822,125.598741],{ icon:driverIcon }).addTo(map);
+
+      loadExistingDropoffMarkers();
+
+      if(navigator.geolocation){
+        navigator.geolocation.getCurrentPosition(p=>updateDriverLocation(p.coords.latitude,p.coords.longitude),()=>{},{timeout:5000});
+      }
+    } catch(e){ console.warn('Map init:',e); }
+  },120);
+}
+
+function loadExistingDropoffMarkers() {
+  const trip=getActiveTrip(); if(!trip||!map) return;
+  dropoffMarkers.forEach(m=>{ try{ map.removeLayer(m); }catch(e){} });
+  dropoffMarkers=[];
+  trip.dropoffs.forEach(d=>addDropoffPin(d.number,d.lat,d.lng));
+}
+
+function addDropoffPin(number,lat,lng) {
+  if(!map) return;
+  try {
+    const icon=L.divIcon({
+      html:`<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,#10B981,#047857);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(5,150,105,0.4);"><span style="transform:rotate(45deg);color:white;font-size:10px;font-weight:700;font-family:Lexend;">${number}</span></div>`,
+      iconSize:[28,34], iconAnchor:[14,34], className:''
+    });
+    const marker=L.marker([lat,lng],{icon}).addTo(map);
+    dropoffMarkers.push(marker);
+    // Pan map to show new pin
+    map.panTo([lat,lng],{animate:true,duration:0.5});
+  } catch(e){}
+}
+
+function updateDriverLocation(lat,lng) {
+  if(!map||!driverMarker) return;
+  try{ driverMarker.setLatLng([lat,lng]); }catch(e){}
+}
+function mapZoomIn()  { if(map) map.setZoom(map.getZoom()+1); }
+function mapZoomOut() { if(map) map.setZoom(map.getZoom()-1); }
+
+// ═══════════════════════════════════════════════
+// 11. MODAL MAP — tap to place drop-off pin
+// ═══════════════════════════════════════════════
+let modalMap=null, modalPinMarker=null;
+let pinPlaced=false; // tracks whether user has tapped a location
+
+function initModalMap(dropNum) {
+  const container=document.getElementById('modal-map-container');
+  if(!container) return;
+  if(modalMap){ try{ modalMap.remove(); }catch(e){} modalMap=null; }
+  container.innerHTML='';
+  pinPlaced=false;
+
+  // Reset confirm button to disabled
+  const confirmBtn=document.getElementById('btn-confirm-dropoff');
+  confirmBtn.classList.add('confirm-btn-disabled');
+  confirmBtn.innerHTML='<i class="bi bi-geo-alt"></i> Tap the map to pin location first';
+
+  // Reset hint
+  const hint=document.getElementById('modal-tap-hint');
+  hint.classList.remove('hidden');
+
+  // Reset coords row
+  document.getElementById('modal-coords-row').style.display='none';
+  document.getElementById('modal-map-label').innerHTML=`<i class="bi bi-geo-alt-fill"></i> Tap to place pin`;
+
+  const s=getSettings();
+
+  setTimeout(()=>{
+    try {
+      // Start map centered on UM Matina Gate (Gravahan St)
+      modalMap=L.map('modal-map-container',{
+        center:[s.centerLat, s.centerLng],
+        zoom:16,
+        zoomControl:false,
+        attributionControl:false,
+        dragging:true,
+        scrollWheelZoom:false,
+        touchZoom:true,
+        doubleClickZoom:false
+      });
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ subdomains:'abcd', maxZoom:20 }).addTo(modalMap);
+
+      // Boundary circle
+      L.circle([s.centerLat,s.centerLng],{
+        radius:s.boundaryRadius*1000,
+        color:'#10B981', weight:1.5, dashArray:'6 3',
+        fillColor:'#10B981', fillOpacity:0.07
+      }).addTo(modalMap);
+
+      // UM Matina Gate marker
+      L.marker([s.centerLat,s.centerLng],{ icon:L.divIcon({
+        html:`<div style="background:#047857;color:white;font-size:8px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.2);font-family:Lexend;">🎓 UM Matina Gate</div>`,
+        iconSize:[110,20], iconAnchor:[55,10], className:''
+      })}).addTo(modalMap);
+
+      // Driver dot at gate
+      L.marker([s.centerLat,s.centerLng],{ icon:L.divIcon({
+        html:`<div style="width:12px;height:12px;background:#3B82F6;border:2px solid white;border-radius:50%;box-shadow:0 2px 6px rgba(59,130,246,0.5);"></div>`,
+        iconSize:[12,12], iconAnchor:[6,6], className:''
+      })}).addTo(modalMap);
+
+      // ── TAP / CLICK to place pin ──
+      modalMap.on('click', function(e){
+        const lat=parseFloat(e.latlng.lat.toFixed(6));
+        const lng=parseFloat(e.latlng.lng.toFixed(6));
+        placePinOnModalMap(lat, lng, dropNum);
+      });
+
+    } catch(e){ console.warn('Modal map error:',e); }
+  }, 100);
+}
+
+function placePinOnModalMap(lat, lng, dropNum) {
+  if(!modalMap) return;
+  const s=getSettings();
+
+  // Remove old pin if exists
+  if(modalPinMarker){ try{ modalMap.removeLayer(modalPinMarker); }catch(e){} }
+
+  // Create numbered teardrop pin
+  const pinIcon=L.divIcon({
+    html:`<div class="pin-placed" style="width:32px;height:32px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,#10B981,#047857);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(5,150,105,0.5);border:2px solid white;"><span style="transform:rotate(45deg);color:white;font-size:12px;font-weight:700;font-family:Lexend;">${dropNum}</span></div>`,
+    iconSize:[32,38], iconAnchor:[16,38], className:''
+  });
+  modalPinMarker=L.marker([lat,lng],{icon:pinIcon}).addTo(modalMap);
+  modalMap.panTo([lat,lng],{animate:true,duration:0.3});
+
+  // Store the selected coordinates
+  currentDropoffLat=lat;
+  currentDropoffLng=lng;
+  pinPlaced=true;
+
+  // Recalculate distance & fare based on tapped location
+  const dist=parseFloat(haversineDistance(lat,lng,s.centerLat,s.centerLng).toFixed(1));
+  const outside=isOutsideBoundary(lat,lng);
+  const boundaryFee=outside?s.boundaryFee:0;
+  const total=s.baseFare+boundaryFee;
+
+  // Update modal UI
+  document.getElementById('modal-dist').textContent=`${dist} km`;
+  document.getElementById('modal-boundary').textContent=formatPeso(boundaryFee);
+  document.getElementById('modal-outside-badge').style.display=outside?'inline':'none';
+  document.getElementById('modal-total').textContent=formatPeso(total);
+  document.getElementById('modal-map-label').innerHTML=`<i class="bi bi-geo-alt-fill" style="color:#10B981;"></i> Passenger #${dropNum} pinned`;
+
+  // Show coords
+  const coordsRow=document.getElementById('modal-coords-row');
+  coordsRow.style.display='flex';
+  document.getElementById('modal-coords-text').textContent=`${lat}, ${lng}`;
+
+  // Hide tap hint
+  document.getElementById('modal-tap-hint').classList.add('hidden');
+
+  // Update pending dropoff data
+  window._pendingDropoff={
+    dist, outside, boundaryFee, total, baseFare:s.baseFare, num:dropNum
+  };
+
+  // Enable confirm button
+  const confirmBtn=document.getElementById('btn-confirm-dropoff');
+  confirmBtn.classList.remove('confirm-btn-disabled');
+  confirmBtn.innerHTML=`<i class="bi bi-check-circle-fill"></i> Confirm Drop-off Here`;
+
+  // Update outside zone border
+  if(outside){
+    document.querySelector('.modal-map-mini').style.borderColor='#FCD34D';
+  } else {
+    document.querySelector('.modal-map-mini').style.borderColor='var(--emerald-100)';
+  }
+}
+
+// ═══════════════════════════════════════════════
+// 12. DROP-OFF MODAL
+// ═══════════════════════════════════════════════
+let currentDropoffLat=7.063822, currentDropoffLng=125.598741;
+
+function openDropoffModal() {
+  if(rideState!=='active'){ showToast('Please start the ride first!','warning','bi bi-exclamation-triangle-fill'); return; }
+  const trip=getActiveTrip();
+  const dropNum=trip?trip.dropoffs.length+1:1;
+  const s=getSettings();
+
+  // Reset values — user must tap map to set location
+  document.getElementById('modal-title').textContent=`Drop-off #${dropNum}`;
+  document.getElementById('modal-num').textContent=`#${dropNum}`;
+  document.getElementById('modal-dist').textContent=`— km`;
+  document.getElementById('modal-base').textContent=formatPeso(s.baseFare);
+  document.getElementById('modal-boundary').textContent=formatPeso(0);
+  document.getElementById('modal-outside-badge').style.display='none';
+  document.getElementById('modal-total').textContent=formatPeso(s.baseFare);
+
+  window._pendingDropoff=null;
+
+  // Open modal, then init interactive map
+  document.getElementById('modal-passenger').classList.add('open');
+  document.getElementById('modal-backdrop').classList.add('visible');
+  initModalMap(dropNum);
+}
+
+function closeDropoffModal() {
+  document.getElementById('modal-passenger').classList.remove('open');
+  document.getElementById('modal-backdrop').classList.remove('visible');
+  document.querySelector('.modal-map-mini').style.borderColor='var(--emerald-100)';
+  pinPlaced=false;
+  if(modalMap){ try{ modalMap.remove(); }catch(e){} modalMap=null; }
+}
+
+function confirmDropoff() {
+  if(!pinPlaced){ showToast('Tap the map to select drop-off location first!','warning','bi bi-geo-alt'); return; }
+  const pd=window._pendingDropoff; if(!pd) return;
+  const trip=getActiveTrip(); if(!trip) return;
+
+  const dropoff={
+    number:pd.num,
+    lat:currentDropoffLat,
+    lng:currentDropoffLng,
+    distance:pd.dist,
+    baseFare:pd.baseFare,
+    boundaryFee:pd.boundaryFee,
+    totalFare:pd.total,
+    timestamp:Date.now()
+  };
+  trip.dropoffs.push(dropoff);
+  saveData(KEYS.ACTIVE,trip);
+
+  updateDropoffDisplay(trip.dropoffs.length);
+  updateIncomeDisplay();
+  // Add numbered pin on main dashboard map
+  addDropoffPin(pd.num, currentDropoffLat, currentDropoffLng);
+
+  closeDropoffModal();
+  showToast(`Passenger #${pd.num} dropped off! +${formatPeso(pd.total)}`,'success','bi bi-check-circle-fill');
+  if(trip.dropoffs.length>=6) setTimeout(()=>showToast('6 passengers full! Consider ending the trip.','warning','bi bi-exclamation-circle-fill'),600);
+  window._pendingDropoff=null;
+}
+
+// ═══════════════════════════════════════════════
+// 13. TRIP SUMMARY
+// ═══════════════════════════════════════════════
+function loadTripSummary() {
+  const trips=getTrips(); if(!trips.length) return;
+  const trip=trips[trips.length-1];
+
+  document.getElementById('summary-datetime').textContent=formatDisplayDate(trip.timestamp);
+  document.getElementById('summary-pax').textContent=trip.passengers||trip.dropoffs.length;
+  document.getElementById('summary-dist').textContent=(trip.totalDistance||0).toFixed(1)+' km';
+  document.getElementById('summary-fare').textContent=formatPeso(trip.totalFare||0);
+  document.getElementById('summary-duration').textContent=formatDuration(trip.duration||0);
+
+  // Hero: this trip's fare
+  document.getElementById('summary-net').textContent=formatPeso(trip.totalFare||0);
+  document.getElementById('summary-net-label').textContent='Trip income (before daily rent)';
+
+  // Today's running total
+  const todayFare=getTrips().filter(t=>isToday(t.timestamp)).reduce((sum,t)=>sum+(t.totalFare||0),0);
+  const todayCount=getTrips().filter(t=>isToday(t.timestamp)).length;
+  document.getElementById('summary-today-total').textContent=formatPeso(todayFare);
+  document.getElementById('summary-trips-today').textContent=todayCount+' trip'+(todayCount!==1?'s':'');
+}
+
+function copySummary() {
+  const trips=getTrips(); if(!trips.length) return;
+  const trip=trips[trips.length-1];
+  const text=`RouteMate Trip Summary\n${formatDisplayDate(trip.timestamp)}\nPassengers: ${trip.passengers}\nTrip Fare: ${formatPeso(trip.totalFare)}\nDistance: ${(trip.totalDistance||0).toFixed(1)} km\nDuration: ${formatDuration(trip.duration)}`;
+  navigator.clipboard&&navigator.clipboard.writeText(text).then(()=>showToast('Summary copied!','success','bi bi-clipboard-check'));
+}
+
+// ═══════════════════════════════════════════════
+// 14. HISTORY
+// ═══════════════════════════════════════════════
+let currentHistTab='today';
+
+function setHistoryTab(p) {
+  currentHistTab=p;
+  ['today','weekly','monthly','yearly'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('active',t===p));
+  loadHistory(p);
+}
+
+function loadHistory(period) {
+  currentHistTab=period||currentHistTab;
+  const trips=getTrips();
+  let filtered;
+  switch(currentHistTab){
+    case 'today':   filtered=trips.filter(t=>isToday(t.timestamp)); break;
+    case 'weekly':  filtered=trips.filter(t=>isThisWeek(t.timestamp)); break;
+    case 'monthly': filtered=trips.filter(t=>isThisMonth(t.timestamp)); break;
+    case 'yearly':  filtered=trips.filter(t=>isThisYear(t.timestamp)); break;
+    default: filtered=trips;
+  }
+  const fare=filtered.reduce((s,t)=>s+(t.totalFare||0),0);
+  // For history net: show gross fare (rent is tracked via End of Day, not per trip)
+  const net=fare;
+
+  document.getElementById('hist-trips').textContent=filtered.length;
+  document.getElementById('hist-fare').textContent='₱'+Math.round(fare);
+  const netEl=document.getElementById('hist-net');
+  netEl.textContent=(net<0?'-₱':'₱')+Math.abs(Math.round(net));
+  netEl.className='hist-stat-value'+(net<0?' red':'');
+
+  const list=document.getElementById('hist-trips-list');
+  if(!filtered.length){
+    list.innerHTML=`<div class="empty-state"><div class="empty-icon"><i class="bi bi-truck-front" style="font-size:48px;"></i></div><h3>No trips yet</h3><p>Start your first shift to see history here.</p></div>`;
+    return;
+  }
+  list.innerHTML=filtered.slice().reverse().map(t=>`
+    <div class="trip-card">
+      <div class="trip-card-header">
+        <div class="trip-card-date">${formatDate(t.timestamp)} · ${t.time||formatTime(t.timestamp)}</div>
+        <div class="trip-card-badge">${t.vehicle==='Rented'?'Rented':'Owned'}</div>
+      </div>
+      <div class="trip-card-stats">
+        <span class="trip-stat-item"><i class="bi bi-people-fill"></i> ${t.passengers||t.dropoffs.length} pax</span>
+        <span class="trip-stat-item"><i class="bi bi-signpost-split-fill"></i> ${(t.totalDistance||0).toFixed(1)} km</span>
+        <span class="trip-stat-item"><i class="bi bi-stopwatch"></i> ${formatDuration(t.duration||0)}</span>
+      </div>
+      <div class="trip-card-footer">
+        <div class="trip-card-fare">${formatPeso(t.totalFare||0)}</div>
+        <div class="trip-card-net positive">+${formatPeso(t.totalFare||0)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════
+// 15. SETTINGS
+// ═══════════════════════════════════════════════
+function loadSettingsData() {
+  const driver=getDriver(), s=getSettings(), trips=getTrips();
+  if(driver){
+    document.getElementById('set-name').textContent=driver.name;
+    document.getElementById('set-email').textContent=driver.email;
+    document.getElementById('set-avatar').textContent=driver.name[0].toUpperCase();
+    document.getElementById('set-vehicle-badge').innerHTML=driver.vehicle==='Rented'?'<i class="bi bi-key-fill"></i> Rented':'<i class="bi bi-house-fill"></i> Owned';
+    document.getElementById('set-seg-rented').classList.toggle('active',driver.vehicle==='Rented');
+    document.getElementById('set-seg-owned').classList.toggle('active',driver.vehicle==='Owned');
+  }
+  document.getElementById('set-base-fare-val').textContent='₱'+s.baseFare;
+  document.getElementById('set-radius-val').textContent=s.boundaryRadius+' km';
+  document.getElementById('set-rent-val').textContent='₱'+s.rentCost;
+  document.getElementById('set-zone-val').textContent=s.zone;
+  document.getElementById('set-total-trips').textContent=trips.length;
+  if(trips.length>0) document.getElementById('set-driver-id').textContent=trips[0].id.slice(-8).toUpperCase();
+}
+
+function setVehicleType(v) {
+  const driver=getDriver(); if(driver){ driver.vehicle=v; saveData(KEYS.DRIVER,driver); }
+  document.getElementById('set-seg-rented').classList.toggle('active',v==='Rented');
+  document.getElementById('set-seg-owned').classList.toggle('active',v==='Owned');
+  document.getElementById('set-vehicle-badge').innerHTML=v==='Rented'?'<i class="bi bi-key-fill"></i> Rented':'<i class="bi bi-house-fill"></i> Owned';
+  showToast('Vehicle type updated','success','bi bi-check-circle');
+}
+
+function editSetting(key) {
+  const s=getSettings();
+  const idMap={ baseFare:'set-base-fare-val', boundaryRadius:'set-radius-val', rentCost:'set-rent-val', zone:'set-zone-val' };
+  const valEl=document.getElementById(idMap[key]);
+  const cur=s[key];
+  const input=document.createElement('input');
+  input.className='settings-inline-input';
+  input.type=key==='zone'?'text':'number';
+  input.value=cur; valEl.replaceWith(input); input.focus();
+  function save(){
+    const nv=key==='zone'?input.value.trim():parseFloat(input.value)||cur;
+    s[key]=nv; saveData(KEYS.SETTINGS,s); input.replaceWith(valEl);
+    if(key==='baseFare') valEl.textContent='₱'+nv;
+    else if(key==='boundaryRadius') valEl.textContent=nv+' km';
+    else if(key==='rentCost') valEl.textContent='₱'+nv;
+    else valEl.textContent=nv;
+    showToast('Saved','success','bi bi-check-circle');
+  }
+  input.addEventListener('blur',save);
+  input.addEventListener('keydown',e=>{ if(e.key==='Enter') input.blur(); });
+}
+
+// Confirm modal
+function showConfirmModal(title,msg,cb){
+  document.getElementById('confirm-title').textContent=title;
+  document.getElementById('confirm-msg').textContent=msg;
+  confirmCallback=cb;
+  document.getElementById('confirm-ok-btn').textContent='Confirm';
+  document.getElementById('confirm-modal').classList.add('show');
+}
+function closeConfirmModal(){ document.getElementById('confirm-modal').classList.remove('show'); confirmCallback=null; }
+function confirmAction(){ if(confirmCallback) confirmCallback(); closeConfirmModal(); }
+
+function confirmClearHistory(){
+  showConfirmModal('Clear Trip History','This will delete all trip records. Your profile stays. Cannot be undone.',()=>{
+    saveData(KEYS.TRIPS,[]); loadSettingsData(); showToast('Trip history cleared','warning','bi bi-trash3');
+  });
+}
+function confirmSignOut(){
+  showConfirmModal('Sign Out','All data will be removed from this device. Are you sure?',()=>{
+    [KEYS.DRIVER,KEYS.TRIPS,KEYS.ACTIVE,KEYS.SETTINGS].forEach(k=>localStorage.removeItem(k));
+    rideState='idle'; clearInterval(shiftInterval); shiftInterval=null; shiftElapsed=0;
+    document.getElementById('bottom-nav').style.display='none';
+    showScreen('landing'); showToast('Signed out','success');
+  });
+}
+function showPrivacyModal(){
+  showConfirmModal('Privacy Policy','RouteMate stores all data locally on your device only. We never collect, transmit, or sell any personal information.',()=>{});
+  document.getElementById('confirm-ok-btn').textContent='Got it';
+}
+
+// ═══════════════════════════════════════════════
+// 16. APP INIT
+// ═══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded',()=>{
+  if(!getData(KEYS.SETTINGS)) saveData(KEYS.SETTINGS,DEFAULT_SETTINGS);
+  const driver=getDriver();
+  if(driver){
+    const active=getActiveTrip(); if(active) shiftElapsed=active.elapsedSeconds||0;
+    const nameEl=document.getElementById('input-name'), emailEl=document.getElementById('input-email');
+    if(nameEl) nameEl.value=driver.name; if(emailEl) emailEl.value=driver.email;
+    selectedVehicle=driver.vehicle||'Rented'; selectVehicle(selectedVehicle);
+    showScreen('getstarted');
+  } else showScreen('landing');
+});
+</script>
+</body>
+</html>
