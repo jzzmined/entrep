@@ -4,82 +4,36 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>RouteMate – Driver Edition</title>
-
-<!-- Fonts: Lexend (headings/UI) + Roboto (body) -->
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
-
-<!-- Bootstrap 5.3 -->
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
-<!-- Bootstrap Icons -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-<!-- Leaflet -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-
 <style>
 :root {
-  --emerald-900: #064E3B;
-  --emerald-800: #065F46;
-  --emerald-700: #047857;
-  --emerald-600: #059669;
-  --emerald-500: #10B981;
-  --emerald-400: #34D399;
-  --emerald-100: #D1FAE5;
-  --emerald-50:  #ECFDF5;
-  --white:       #FFFFFF;
-  --gray-50:     #F9FAFB;
-  --gray-100:    #F3F4F6;
-  --gray-200:    #E5E7EB;
-  --gray-300:    #D1D5DB;
-  --gray-400:    #9CA3AF;
-  --gray-500:    #6B7280;
-  --gray-600:    #4B5563;
-  --gray-700:    #374151;
-  --gray-900:    #111827;
-  --red-500:     #EF4444;
-  --red-50:      #FEF2F2;
-  --bg:          #F3F4F6;
-  --font-head:   'Lexend', sans-serif;
-  --font-body:   'Roboto', sans-serif;
+  --emerald-900: #064E3B; --emerald-800: #065F46; --emerald-700: #047857;
+  --emerald-600: #059669; --emerald-500: #10B981; --emerald-400: #34D399;
+  --emerald-100: #D1FAE5; --emerald-50: #ECFDF5; --white: #FFFFFF;
+  --gray-50: #F9FAFB; --gray-100: #F3F4F6; --gray-200: #E5E7EB;
+  --gray-300: #D1D5DB; --gray-400: #9CA3AF; --gray-500: #6B7280;
+  --gray-600: #4B5563; --gray-700: #374151; --gray-900: #111827;
+  --red-500: #EF4444; --red-50: #FEF2F2; --bg: #F3F4F6;
+  --font-head: 'Lexend', sans-serif; --font-body: 'Lexend', sans-serif;
 }
-
 * { box-sizing: border-box; margin: 0; padding: 0; }
-
 body {
   font-family: var(--font-body);
   background: linear-gradient(135deg, #0a1628 0%, #0d2218 100%);
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 20px 0 40px;
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start; padding: 20px 0 40px;
 }
+h1,h2,h3,h4,h5,h6,.font-head { font-family: var(--font-head); }
 
-h1,h2,h3,h4,h5,h6,
-.font-head { font-family: var(--font-head); }
-
-/* ── Screen switcher ── */
-#screen-switcher {
-  display: flex; gap: 6px; flex-wrap: wrap;
-  justify-content: center; margin-bottom: 16px;
-  max-width: 500px; padding: 0 10px;
-}
-#screen-switcher button {
-  background: rgba(255,255,255,0.1); border: none; color: white;
-  font-size: 11px; font-family: var(--font-body);
-  padding: 5px 10px; border-radius: 20px; cursor: pointer; transition: all 0.2s;
-}
-#screen-switcher button:hover { background: rgba(255,255,255,0.2); }
-#screen-switcher button.active { background: linear-gradient(135deg,var(--emerald-500),var(--emerald-700)); }
-
-/* ── Phone frame ── */
 #phone-wrapper { position: relative; }
 #phone-frame {
-  width: 390px; min-height: 844px; border-radius: 48px;
+  width: 390px; height: 844px; border-radius: 48px;
   box-shadow: 0 40px 100px rgba(0,0,0,0.6), 0 0 0 10px #1C1C1E, 0 0 0 12px #2C2C2E;
   overflow: hidden; position: relative; background: var(--bg);
+  isolation: isolate;
 }
 #notch {
   position: absolute; top: 0; left: 50%; transform: translateX(-50%);
@@ -87,12 +41,17 @@ h1,h2,h3,h4,h5,h6,
   border-radius: 0 0 20px 20px; z-index: 999;
 }
 #app-container {
-  height: 844px; overflow-y: auto; overflow-x: hidden;
-  position: relative; background: var(--bg); scrollbar-width: none;
+  height: 844px; overflow: hidden;
+  position: relative; background: var(--bg);
+  display: flex; flex-direction: column;
 }
-#app-container::-webkit-scrollbar { display: none; }
 
-/* ── Status bar ── */
+/* ── SCREEN SYSTEM ──
+   All screens are absolutely positioned and fill the full phone height.
+   The header (gradient) is flex-shrink:0.
+   The .screen-content-with-nav is the scrollable body.
+   Auth screens don't have a bottom nav so they scroll full height.
+*/
 #status-bar {
   height: 44px; background: transparent; display: flex;
   align-items: flex-end; justify-content: space-between;
@@ -103,11 +62,29 @@ h1,h2,h3,h4,h5,h6,
 #status-bar .icons { display: flex; gap: 5px; align-items: center; }
 #status-bar .icons i { font-size: 13px; color: white; }
 
-/* ── Screens ── */
-.screen { display: none; flex-direction: column; min-height: 844px; position: relative; }
-.screen.active { display: flex; }
+.screen {
+  display: none;
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  flex-direction: column;
+  background: var(--bg);
+}
+.screen.active {
+  display: flex;
+}
 
-/* ── Buttons ── */
+/* Auth/landing screens: full scroll no nav */
+#screen-landing.active,
+#screen-login.active,
+#screen-signup.active {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+#screen-landing::-webkit-scrollbar,
+#screen-login::-webkit-scrollbar,
+#screen-signup::-webkit-scrollbar { display: none; }
+
 .btn-primary-green {
   background: linear-gradient(135deg, var(--emerald-500), var(--emerald-700));
   border: none; color: white; font-family: var(--font-head);
@@ -117,7 +94,6 @@ h1,h2,h3,h4,h5,h6,
   display: flex; align-items: center; justify-content: center; gap: 8px;
 }
 .btn-primary-green:active { transform: scale(0.97); }
-
 .btn-outline-green {
   background: transparent; border: 2px solid var(--emerald-500);
   color: var(--emerald-600); font-family: var(--font-head);
@@ -126,7 +102,6 @@ h1,h2,h3,h4,h5,h6,
   display: flex; align-items: center; justify-content: center; gap: 8px;
 }
 .btn-outline-green:active { transform: scale(0.97); }
-
 .btn-danger-outline {
   background: transparent; border: 2px solid var(--red-500);
   color: var(--red-500); font-family: var(--font-head);
@@ -135,15 +110,12 @@ h1,h2,h3,h4,h5,h6,
   display: flex; align-items: center; justify-content: center; gap: 8px;
 }
 .btn-danger-outline:active { transform: scale(0.97); }
-
-/* ── Gradient header ── */
 .gradient-header {
   background: linear-gradient(135deg, var(--emerald-600), var(--emerald-900));
   padding: 48px 24px 28px; border-radius: 0 0 32px 32px; position: relative;
+  flex-shrink: 0;
 }
 .gradient-header h1,.gradient-header h2,.gradient-header p,.gradient-header span { color: white; }
-
-/* ── Inputs ── */
 .input-group-custom { position: relative; margin-bottom: 16px; }
 .input-group-custom label {
   display: block; font-size: 11px; font-weight: 600;
@@ -160,15 +132,10 @@ h1,h2,h3,h4,h5,h6,
   border-color: var(--emerald-500); background: white;
   box-shadow: 0 0 0 3px rgba(16,185,129,0.12);
 }
-.input-icon {
-  position: absolute; bottom: 13px; left: 14px;
-  font-size: 17px; color: var(--gray-400);
-}
+.input-icon { position: absolute; bottom: 13px; left: 14px; font-size: 17px; color: var(--gray-400); }
 .error-msg { color: var(--red-500); font-size: 12px; margin-top: 4px; display: none; font-family: var(--font-body); }
 .error-msg.visible { display: block; animation: shake 0.3s ease; }
 .input-error { border-color: var(--red-500) !important; }
-
-/* ── Segmented control ── */
 .seg-control { display: flex; background: var(--gray-100); border-radius: 14px; padding: 4px; gap: 4px; }
 .seg-btn {
   flex: 1; padding: 10px; border: none; border-radius: 10px;
@@ -180,20 +147,18 @@ h1,h2,h3,h4,h5,h6,
   background: linear-gradient(135deg, var(--emerald-500), var(--emerald-700));
   color: white; font-weight: 600; box-shadow: 0 4px 12px rgba(5,150,105,0.3);
 }
-
-/* ── Pulse dot ── */
 .pulse-dot {
   width: 8px; height: 8px; background: var(--emerald-400);
   border-radius: 50%; display: inline-block; animation: pulse-anim 2s infinite;
 }
 
-/* ── Bottom nav ── */
-#bottom-nav {
-  position: sticky; bottom: 0; width: 100%; height: 74px;
+/* ── BOTTOM NAV — fixed to bottom of phone frame ── */
+#bottom-nav-fixed {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 74px;
   background: white; border-top: 1px solid var(--gray-100);
   box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
-  display: flex; align-items: center; justify-content: space-around;
-  padding-bottom: 10px; z-index: 100;
+  display: none; align-items: center; justify-content: space-around;
+  padding-bottom: 10px; z-index: 200;
 }
 .nav-tab {
   flex: 1; display: flex; flex-direction: column; align-items: center;
@@ -202,8 +167,7 @@ h1,h2,h3,h4,h5,h6,
 }
 .nav-icon-wrap {
   width: 44px; height: 30px; border-radius: 15px;
-  display: flex; align-items: center; justify-content: center;
-  transition: background 0.2s;
+  display: flex; align-items: center; justify-content: center; transition: background 0.2s;
 }
 .nav-tab.active .nav-icon-wrap { background: var(--emerald-50); }
 .nav-tab .nav-label { font-family: var(--font-head); font-size: 10px; font-weight: 400; color: var(--gray-400); }
@@ -211,11 +175,36 @@ h1,h2,h3,h4,h5,h6,
 .nav-tab i { font-size: 19px; color: var(--gray-900); }
 .nav-tab.active i { color: var(--emerald-700); }
 
-/* ── Screen content wrappers ── */
-.screen-content { padding: 16px 16px 0; flex: 1; display: flex; flex-direction: column; gap: 14px; }
-.screen-content-with-nav { padding: 16px 16px 80px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+/* ── SCROLLABLE CONTENT AREA ──
+   flex:1 + min-height:0 lets it shrink; overflow-y:auto enables scroll.
+   padding-bottom:90px ensures content clears the 74px bottom nav.
+*/
+.screen-content-with-nav {
+  padding: 16px 12px 90px 16px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #34D399 transparent;
+  -webkit-overflow-scrolling: touch;
+}
+.screen-content-with-nav::-webkit-scrollbar {
+  width: 4px;
+}
+.screen-content-with-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+.screen-content-with-nav::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #10B981, #047857);
+  border-radius: 999px;
+}
 
-/* ===== SCREEN 1: LANDING ===== */
+.screen-content { padding: 16px 16px 0; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+
 #screen-landing {
   background: white;
   background-image: radial-gradient(ellipse at top right, var(--emerald-50) 0%, transparent 60%);
@@ -235,8 +224,7 @@ h1,h2,h3,h4,h5,h6,
 .hero-card {
   margin: 0 20px; background: white; border-radius: 28px;
   box-shadow: 0 8px 40px rgba(0,0,0,0.10); padding: 28px 24px;
-  display: flex; flex-direction: column; align-items: center; gap: 16px;
-  animation: fadeUp 0.5s ease both;
+  align-items: center; gap: 16px; animation: fadeUp 0.5s ease both;
 }
 .hero-illus {
   width: 140px; height: 90px; border: 2px dashed var(--emerald-100);
@@ -249,8 +237,6 @@ h1,h2,h3,h4,h5,h6,
   padding: 6px 12px; font-size: 12px; font-weight: 500; color: var(--gray-700);
   font-family: var(--font-body); display: flex; align-items: center; gap: 5px;
 }
-
-/* ===== SCREEN 2: LOGIN ===== */
 #screen-login { background: white; }
 .back-btn {
   background: rgba(255,255,255,0.15); border: none; color: white;
@@ -264,8 +250,6 @@ h1,h2,h3,h4,h5,h6,
   display: flex; align-items: center; gap: 10px; margin-bottom: 24px;
   font-size: 13px; color: var(--emerald-700); font-family: var(--font-body);
 }
-
-/* ===== SCREEN 3: GET STARTED ===== */
 #screen-getstarted { background: var(--bg); }
 .zone-card {
   background: white; border-radius: 24px; padding: 16px 20px;
@@ -277,33 +261,25 @@ h1,h2,h3,h4,h5,h6,
   border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 20px;
 }
 .stats-row { display: flex; gap: 12px; }
-.stat-card {
-  flex: 1; background: white; border-radius: 20px; padding: 16px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.07);
-}
+.stat-card { flex: 1; background: white; border-radius: 20px; padding: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
 .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--gray-400); margin-bottom: 4px; font-family: var(--font-head); }
 .stat-value { font-size: 28px; font-weight: 700; color: var(--gray-900); font-family: var(--font-head); }
 .stat-unit { font-size: 12px; color: var(--gray-500); font-family: var(--font-body); }
-
-/* ===== SCREEN 4: DASHBOARD ===== */
 #screen-dashboard { background: var(--bg); }
 .status-pill {
   display: inline-flex; align-items: center; gap: 6px;
   background: rgba(255,255,255,0.15); border-radius: 20px;
   padding: 4px 12px; font-size: 12px; font-weight: 600; color: white; font-family: var(--font-head);
 }
-.dropoff-counter-card {
-  background: white; border-radius: 24px; padding: 20px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.07);
-}
+.dropoff-counter-card { background: white; border-radius: 24px; padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
 .dropoff-progress { display: flex; gap: 6px; margin: 12px 0; }
-.progress-seg {
-  flex: 1; height: 8px; border-radius: 4px; background: var(--gray-100); transition: background 0.3s;
-}
+.progress-seg { flex: 1; height: 8px; border-radius: 4px; background: var(--gray-100); transition: background 0.3s; }
 .progress-seg.filled { background: linear-gradient(90deg, var(--emerald-500), var(--emerald-400)); }
 
-.map-card { background: white; border-radius: 24px; padding: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.07); overflow: hidden; }
-#map-container { height: 220px; border-radius: 16px; overflow: hidden; position: relative; }
+/* ── MAP CARD — enlarged ── */
+.map-card { background: white; border-radius: 24px; padding: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+#map-container { height: 360px; width: 100%; border-radius: 16px; overflow: hidden; position: relative; display: block; }
+
 .map-badge {
   position: absolute; top: 10px; left: 10px; background: white;
   color: var(--emerald-700); font-size: 11px; font-weight: 700;
@@ -323,25 +299,22 @@ h1,h2,h3,h4,h5,h6,
 .income-net { font-size: 24px; font-weight: 700; font-family: var(--font-head); }
 .income-net.positive { color: var(--emerald-600); }
 .income-net.negative { color: var(--red-500); }
-.ride-controls { display: flex; gap: 10px; }
-
-/* ── Rent info banner ── */
 .rent-info-banner {
   background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 14px;
   padding: 10px 14px; display: flex; align-items: center; gap: 8px;
   font-size: 12px; color: #92400E; font-family: var(--font-body);
 }
-
-/* ===== MODAL ===== */
 #modal-passenger {
-  position: fixed; bottom: 0; left: 50%;
-  transform: translateX(-50%) translateY(100%);
-  width: 390px; background: white; border-radius: 28px 28px 0 0;
+  position: absolute; bottom: 0; left: 0; right: 0;
+  transform: translateY(100%);
+  background: white; border-radius: 28px 28px 0 0;
   z-index: 1000; transition: transform 0.35s cubic-bezier(0.34,1.3,0.64,1); padding: 0 0 32px;
+  max-height: 92%; overflow-y: auto; scrollbar-width: none;
 }
-#modal-passenger.open { transform: translateX(-50%) translateY(0); }
+#modal-passenger::-webkit-scrollbar { display: none; }
+#modal-passenger.open { transform: translateY(0); }
 #modal-backdrop {
-  position: fixed; inset: 0; background: rgba(17,24,39,0.5);
+  position: absolute; inset: 0; background: rgba(17,24,39,0.5);
   backdrop-filter: blur(4px); z-index: 999; opacity: 0;
   pointer-events: none; transition: opacity 0.3s;
 }
@@ -351,16 +324,10 @@ h1,h2,h3,h4,h5,h6,
 .modal-detail-row:not(:last-child) { border-bottom: 1px solid var(--gray-100); }
 .detail-label { font-size: 14px; color: var(--gray-500); font-family: var(--font-body); }
 .detail-value { font-size: 15px; font-weight: 600; color: var(--gray-900); font-family: var(--font-head); }
-.outside-badge {
-  background: #FEF3C7; color: #92400E; font-size: 11px;
-  font-weight: 600; padding: 2px 8px; border-radius: 8px; font-family: var(--font-head);
-}
-
-/* Map pin location — tap to drop */
+.outside-badge { background: #FEF3C7; color: #92400E; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 8px; font-family: var(--font-head); }
 .modal-map-mini {
   height: 240px; border-radius: 16px; overflow: hidden;
-  border: 2px solid var(--emerald-100); margin-bottom: 14px; position: relative;
-  cursor: crosshair;
+  border: 2px solid var(--emerald-100); margin-bottom: 14px; position: relative; cursor: crosshair;
 }
 .modal-map-mini-label {
   position: absolute; bottom: 8px; left: 8px; z-index: 500;
@@ -373,8 +340,7 @@ h1,h2,h3,h4,h5,h6,
   font-size: 11px; font-weight: 600; padding: 5px 12px; border-radius: 20px;
   font-family: var(--font-head); white-space: nowrap;
   display: flex; align-items: center; gap: 5px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-  transition: opacity 0.4s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2); transition: opacity 0.4s;
 }
 .modal-tap-hint.hidden { opacity: 0; pointer-events: none; }
 .confirm-btn-disabled { opacity: 0.45; pointer-events: none; cursor: not-allowed; }
@@ -384,8 +350,6 @@ h1,h2,h3,h4,h5,h6,
   100% { transform: rotate(-45deg) scale(1);    box-shadow: 0 4px 16px rgba(5,150,105,0.5); }
 }
 .pin-placed { animation: pinPulse 0.7s ease 0s 2; }
-
-/* ===== TOAST ===== */
 #toast-container {
   position: absolute; top: 56px; left: 0; right: 0; z-index: 2000;
   display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
@@ -400,8 +364,6 @@ h1,h2,h3,h4,h5,h6,
 .toast-msg.error { background: var(--red-500); }
 .toast-msg.warning { background: #D97706; }
 .toast-msg.fade-out { animation: toastFade 0.3s ease both; }
-
-/* ===== SCREEN 5: TRIP SUMMARY ===== */
 #screen-tripsummary { background: var(--bg); }
 .checkmark-circle {
   width: 72px; height: 72px; background: rgba(255,255,255,0.2); border-radius: 50%;
@@ -420,8 +382,6 @@ h1,h2,h3,h4,h5,h6,
 .b-label { font-size: 14px; color: var(--gray-500); display: flex; align-items: center; gap: 8px; font-family: var(--font-body); }
 .b-value { font-size: 15px; font-weight: 700; color: var(--gray-900); font-family: var(--font-head); }
 .b-value.red { color: var(--red-500); }
-
-/* ===== SCREEN 6: HISTORY ===== */
 #screen-history { background: var(--bg); }
 .filter-tabs-wrap { display: flex; gap: 8px; overflow-x: auto; padding: 0 4px; scrollbar-width: none; }
 .filter-tabs-wrap::-webkit-scrollbar { display: none; }
@@ -436,16 +396,10 @@ h1,h2,h3,h4,h5,h6,
 .hist-stat-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-400); margin-bottom: 4px; font-family: var(--font-head); }
 .hist-stat-value { font-size: 20px; font-weight: 700; color: var(--gray-900); font-family: var(--font-head); }
 .hist-stat-value.red { color: var(--red-500); }
-.trip-card {
-  background: white; border-radius: 20px; padding: 16px 18px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.07);
-}
+.trip-card { background: white; border-radius: 20px; padding: 16px 18px; box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
 .trip-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .trip-card-date { font-size: 14px; font-weight: 700; color: var(--gray-700); font-family: var(--font-head); }
-.trip-card-badge {
-  font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px;
-  background: var(--emerald-50); color: var(--emerald-700); font-family: var(--font-head);
-}
+.trip-card-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--emerald-50); color: var(--emerald-700); font-family: var(--font-head); }
 .trip-card-stats { display: flex; gap: 12px; flex-wrap: wrap; }
 .trip-stat-item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--gray-500); font-family: var(--font-body); }
 .trip-card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--gray-100); }
@@ -457,8 +411,6 @@ h1,h2,h3,h4,h5,h6,
 .empty-state .empty-icon { font-size: 48px; color: var(--gray-300); }
 .empty-state h3 { font-size: 18px; font-weight: 700; color: var(--gray-700); font-family: var(--font-head); }
 .empty-state p { font-size: 14px; color: var(--gray-400); font-family: var(--font-body); }
-
-/* ===== SCREEN 7: SETTINGS ===== */
 #screen-settings { background: var(--bg); }
 .avatar-circle {
   width: 64px; height: 64px;
@@ -484,16 +436,12 @@ h1,h2,h3,h4,h5,h6,
 .app-info-label { font-size: 13px; color: var(--gray-500); font-family: var(--font-body); }
 .app-info-value { font-size: 13px; font-weight: 600; color: var(--gray-700); font-family: var(--font-head); }
 .section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--gray-400); margin-bottom: 8px; font-family: var(--font-head); }
-
-/* ── Confirm modal ── */
-#confirm-modal { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; }
+#confirm-modal { position: absolute; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; }
 #confirm-modal.show { display: flex; }
 #confirm-modal-bg { position: absolute; inset: 0; background: rgba(17,24,39,0.5); backdrop-filter: blur(4px); }
 #confirm-modal-box { position: relative; background: white; border-radius: 24px; padding: 28px 24px; width: 320px; z-index: 1; animation: scaleIn 0.3s ease both; }
 #confirm-modal-box h3 { font-family: var(--font-head); }
 #confirm-modal-box p { font-family: var(--font-body); }
-
-/* ── Animations ── */
 @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
 @keyframes pulse-anim { 0%,100% { box-shadow:0 0 0 0 rgba(5,150,105,0.4); } 50% { box-shadow:0 0 0 8px rgba(5,150,105,0); } }
 @keyframes shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-4px); } 75% { transform:translateX(4px); } }
@@ -504,30 +452,18 @@ h1,h2,h3,h4,h5,h6,
 .anim-d2 { animation: fadeUp 0.4s 0.10s both; }
 .anim-d3 { animation: fadeUp 0.4s 0.15s both; }
 .anim-d4 { animation: fadeUp 0.4s 0.20s both; }
-
-/* Leaflet override */
 .leaflet-container { font-family: var(--font-body) !important; }
 </style>
 </head>
 <body>
 
-<!-- Dev nav -->
-<div id="screen-switcher">
-  <button onclick="devGo('landing',this)">Landing</button>
-  <button onclick="devGo('login',this)">Login</button>
-  <button onclick="devGo('getstarted',this)">Get Started</button>
-  <button onclick="devGo('dashboard',this)">Dashboard</button>
-  <button onclick="devGo('tripsummary',this)">Summary</button>
-  <button onclick="devGo('history',this)">History</button>
-  <button onclick="devGo('settings',this)">Settings</button>
-</div>
+
 
 <div id="phone-wrapper">
 <div id="phone-frame">
   <div id="notch"></div>
   <div id="app-container">
 
-    <!-- Status bar -->
     <div id="status-bar">
       <span class="time" id="status-time">9:41</span>
       <div class="icons">
@@ -537,34 +473,19 @@ h1,h2,h3,h4,h5,h6,
       </div>
     </div>
 
-    <!-- ══════════ SCREEN: LANDING ══════════ -->
+    <!-- LANDING -->
     <div id="screen-landing" class="screen">
       <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding-top:8px;">
         <div style="padding:60px 24px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;">
-          <div class="logo-box">
-            <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
-              <circle cx="10" cy="32" r="5" stroke="white" stroke-width="2.5" fill="none"/>
-              <circle cx="34" cy="32" r="5" stroke="white" stroke-width="2.5" fill="none"/>
-              <rect x="8" y="18" width="20" height="12" rx="4" fill="white" opacity="0.9"/>
-              <rect x="28" y="22" width="10" height="8" rx="3" fill="white" opacity="0.7"/>
-              <line x1="15" y1="27" x2="33" y2="27" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
-              <line x1="28" y1="22" x2="28" y2="18" stroke="white" stroke-width="2" stroke-linecap="round"/>
-              <circle cx="22" cy="16" r="3" fill="white" opacity="0.8"/>
-            </svg>
+          <div class="logo-box" style="display:flex;align-items:center;justify-content:center;">
+            <img src="data:image/png;base64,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" style="width:54px;height:54px;object-fit:contain;display:block;filter:brightness(0) invert(1);" alt="Tricycle"/>
           </div>
           <div class="app-name">RouteMate</div>
           <div class="driver-badge">Driver Edition</div>
         </div>
-
         <div class="hero-card">
-          <div class="hero-illus">
-            <svg width="80" height="55" viewBox="0 0 80 55" fill="none">
-              <circle cx="14" cy="42" r="7" stroke="#10B981" stroke-width="2.5" fill="none"/>
-              <circle cx="56" cy="42" r="7" stroke="#10B981" stroke-width="2.5" fill="none"/>
-              <rect x="10" y="22" width="30" height="17" rx="5" fill="#10B981" opacity="0.8"/>
-              <rect x="40" y="27" width="18" height="12" rx="4" fill="#059669" opacity="0.7"/>
-              <line x1="21" y1="35" x2="52" y2="35" stroke="#047857" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>
+          <div class="hero-illus" style="display:flex;align-items:center;justify-content:center;width:140px;height:90px;margin:0 auto;">
+            <img src="data:image/png;base64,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" style="width:110px;height:75px;object-fit:contain;display:block;filter:invert(48%) sepia(79%) saturate(476%) hue-rotate(118deg) brightness(100%) contrast(101%);" alt="Tricycle"/>
           </div>
           <h2 style="font-size:19px;font-weight:700;color:var(--gray-900);text-align:center;font-family:var(--font-head);">Boundary-Based Route &amp; Income Manager</h2>
           <p style="font-size:13px;color:var(--gray-500);text-align:center;font-family:var(--font-body);">Track routes, log drop-offs, and monitor your daily income in real time.</p>
@@ -574,7 +495,6 @@ h1,h2,h3,h4,h5,h6,
             <span class="feature-pill"><i class="bi bi-bell-fill"></i> Alerts</span>
           </div>
         </div>
-
         <div style="padding:20px 24px 36px;display:flex;flex-direction:column;gap:12px;animation:fadeUp 0.5s 0.15s both;">
           <button class="btn-primary-green" onclick="showScreen('signup')"><i class="bi bi-rocket-takeoff-fill"></i> Get Started</button>
           <p style="font-size:13px;color:var(--gray-500);text-align:center;font-family:var(--font-body);">Already set up? <a onclick="showScreen('login')" style="color:var(--emerald-600);font-weight:600;cursor:pointer;">Sign in here</a></p>
@@ -582,15 +502,14 @@ h1,h2,h3,h4,h5,h6,
       </div>
     </div>
 
-    <!-- ══════════ SCREEN: LOGIN ══════════ -->
-    <!-- ══════════ SCREEN: SIGNUP (Get Started) ══════════ -->
+    <!-- SIGNUP -->
     <div id="screen-signup" class="screen">
-      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 36px;border-radius:0 0 32px 32px;">
+      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 36px;border-radius:0 0 32px 32px;flex-shrink:0;">
         <button class="back-btn" onclick="showScreen('landing')"><i class="bi bi-arrow-left"></i></button>
         <h1 style="font-size:26px;font-weight:700;color:white;margin-bottom:6px;font-family:var(--font-head);">Create Account 🛺</h1>
         <p style="color:rgba(255,255,255,0.65);font-size:14px;font-family:var(--font-body);">Set up your profile to start tracking routes</p>
       </div>
-      <div style="padding:28px 24px;flex:1;animation:fadeUp 0.4s both;">
+      <div style="padding:28px 24px 40px;flex:1;overflow-y:auto;scrollbar-width:none;animation:fadeUp 0.4s both;">
         <div class="info-banner"><i class="bi bi-shield-lock-fill"></i> Your data is stored only on this device. Never shared.</div>
         <div class="input-group-custom">
           <label>Full Name</label>
@@ -615,14 +534,14 @@ h1,h2,h3,h4,h5,h6,
       </div>
     </div>
 
-    <!-- ══════════ SCREEN: LOGIN (Sign in here) ══════════ -->
+    <!-- LOGIN -->
     <div id="screen-login" class="screen">
-      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 36px;border-radius:0 0 32px 32px;">
+      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 36px;border-radius:0 0 32px 32px;flex-shrink:0;">
         <button class="back-btn" onclick="showScreen('landing')"><i class="bi bi-arrow-left"></i></button>
         <h1 style="font-size:26px;font-weight:700;color:white;margin-bottom:6px;font-family:var(--font-head);">Welcome back, Driver 👋</h1>
         <p style="color:rgba(255,255,255,0.65);font-size:14px;font-family:var(--font-body);">Sign in to continue tracking your routes</p>
       </div>
-      <div style="padding:28px 24px;flex:1;animation:fadeUp 0.4s both;">
+      <div style="padding:28px 24px 40px;flex:1;overflow-y:auto;scrollbar-width:none;animation:fadeUp 0.4s both;">
         <div class="info-banner"><i class="bi bi-shield-lock-fill"></i> Your data is stored only on this device. Never shared.</div>
         <div class="input-group-custom">
           <label>Full Name</label>
@@ -640,9 +559,9 @@ h1,h2,h3,h4,h5,h6,
       </div>
     </div>
 
-    <!-- ══════════ SCREEN: GET STARTED ══════════ -->
+    <!-- GET STARTED -->
     <div id="screen-getstarted" class="screen">
-      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 28px;border-radius:0 0 32px 32px;">
+      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 28px;border-radius:0 0 32px 32px;flex-shrink:0;">
         <p style="font-size:14px;color:rgba(255,255,255,0.7);margin-bottom:4px;font-family:var(--font-body);" id="gs-greeting">Good morning ☀️</p>
         <h1 style="font-size:26px;font-weight:700;color:white;margin-bottom:6px;font-family:var(--font-head);" id="gs-name">Driver</h1>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -650,7 +569,7 @@ h1,h2,h3,h4,h5,h6,
           <span id="gs-vehicle-badge" class="status-pill"><i class="bi bi-key-fill"></i> Rented</span>
         </div>
       </div>
-      <div class="screen-content-with-nav" style="margin-top:0;">
+      <div class="screen-content-with-nav">
         <div class="zone-card anim-d1">
           <div class="zone-icon"><i class="bi bi-geo-alt-fill" style="color:var(--emerald-700);font-size:20px;"></i></div>
           <div>
@@ -682,9 +601,9 @@ h1,h2,h3,h4,h5,h6,
       </div>
     </div>
 
-    <!-- ══════════ SCREEN: DASHBOARD ══════════ -->
+    <!-- DASHBOARD -->
     <div id="screen-dashboard" class="screen">
-      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 24px;border-radius:0 0 28px 28px;">
+      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 24px;border-radius:0 0 28px 28px;flex-shrink:0;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;">
           <div>
             <p style="font-size:13px;color:rgba(255,255,255,0.7);margin-bottom:2px;font-family:var(--font-body);" id="dash-greeting">Good morning ☀️</p>
@@ -693,9 +612,7 @@ h1,h2,h3,h4,h5,h6,
           </div>
         </div>
       </div>
-
-      <div class="screen-content-with-nav" style="margin-top:2px;">
-        <!-- Drop-off counter -->
+      <div class="screen-content-with-nav">
         <div class="dropoff-counter-card anim-d1">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <div>
@@ -711,8 +628,6 @@ h1,h2,h3,h4,h5,h6,
           </div>
           <button class="btn-outline-green" style="font-size:14px;padding:10px;" onclick="openDropoffModal()"><i class="bi bi-plus-circle-fill"></i> Add Drop-off</button>
         </div>
-
-        <!-- Map -->
         <div class="map-card anim-d2">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
             <div style="font-size:14px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);display:flex;align-items:center;gap:6px;"><i class="bi bi-map-fill" style="color:var(--emerald-600);"></i> Live Map</div>
@@ -722,12 +637,10 @@ h1,h2,h3,h4,h5,h6,
             </div>
           </div>
           <div style="position:relative;">
-            <div id="map-container"></div>
+            <div id="map-container" style="height:360px;width:100%;"></div>
             <div class="map-badge" id="map-badge-zone"><span class="pulse-dot" style="width:6px;height:6px;margin-right:4px;"></span> TODA Gravahan · 172m zone</div>
           </div>
         </div>
-
-        <!-- Income summary — gross fares only, rent handled at End of Day -->
         <div class="income-card anim-d3">
           <div class="section-title" style="margin-bottom:12px;"><i class="bi bi-wallet2" style="margin-right:6px;"></i>Income Summary</div>
           <div class="income-row">
@@ -743,37 +656,30 @@ h1,h2,h3,h4,h5,h6,
             <span class="income-value" id="inc-trip-count">0 trips</span>
           </div>
         </div>
-
-        <!-- Action buttons -->
         <div style="display:flex;flex-direction:column;gap:10px;" class="anim-d4">
           <button class="btn-primary-green" style="background:linear-gradient(135deg,#EF4444,#B91C1C);box-shadow:0 8px 24px rgba(239,68,68,0.25);" onclick="confirmEndTrip()">
             <i class="bi bi-flag-fill"></i> End Trip
           </button>
+          <button class="btn-outline-green" onclick="showScreen('alltrips')">
+            <i class="bi bi-arrow-right-circle-fill"></i> View Today's Trips
+          </button>
         </div>
-
-        <!-- END OF DAY button -->
-        </div>
-
       </div>
     </div>
 
-    <!-- ══════════ SCREEN: TRIP SUMMARY ══════════ -->
+    <!-- TRIP SUMMARY -->
     <div id="screen-tripsummary" class="screen">
-      <div class="gradient-header" style="text-align:center;padding:52px 24px 36px;">
-        <div class="checkmark-circle"><i class="bi bi-check-circle-fill" style="font-size:36px;color:white;"></i></div>
-        <h1 style="font-size:26px;font-weight:700;color:white;margin-bottom:4px;font-family:var(--font-head);">Trip Complete!</h1>
-        <p id="summary-datetime" style="color:rgba(255,255,255,0.7);font-size:14px;font-family:var(--font-body);">Today</p>
+      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:44px 24px 20px;border-radius:0 0 28px 28px;text-align:center;flex-shrink:0;">
+        <div class="checkmark-circle" style="width:52px;height:52px;margin:0 auto 8px;"><i class="bi bi-check-circle-fill" style="font-size:26px;color:white;"></i></div>
+        <h1 style="font-size:22px;font-weight:700;color:white;margin-bottom:4px;font-family:var(--font-head);">Trip Complete!</h1>
+        <p id="summary-datetime" style="color:rgba(255,255,255,0.7);font-size:13px;font-family:var(--font-body);">Today</p>
       </div>
-      <div class="screen-content-with-nav" style="margin-top:0;">
-
-        <!-- Trip fare hero -->
+      <div class="screen-content-with-nav">
         <div style="background:white;border-radius:24px;padding:24px;box-shadow:0 4px 16px rgba(0,0,0,0.07);text-align:center;border:2px solid var(--emerald-100);">
           <div class="section-title" style="margin-bottom:6px;">Trip Fare Earned</div>
           <div style="font-size:48px;font-weight:800;letter-spacing:-2px;font-family:var(--font-head);color:var(--emerald-600);" id="summary-net">₱0.00</div>
           <div style="font-size:13px;color:var(--gray-400);margin-top:4px;font-family:var(--font-body);" id="summary-net-label">Trip income (before daily rent)</div>
         </div>
-
-        <!-- Today's running total -->
         <div style="background:white;border-radius:20px;padding:16px 20px;box-shadow:0 4px 16px rgba(0,0,0,0.07);display:flex;justify-content:space-between;align-items:center;">
           <div>
             <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--gray-400);font-family:var(--font-head);">Today's Total So Far</div>
@@ -784,7 +690,6 @@ h1,h2,h3,h4,h5,h6,
             <div style="font-size:22px;font-weight:800;color:var(--gray-900);font-family:var(--font-head);" id="summary-trips-today">0</div>
           </div>
         </div>
-
         <div class="breakdown-card">
           <div class="section-title" style="margin-bottom:8px;"><i class="bi bi-receipt" style="margin-right:6px;"></i>Trip Breakdown</div>
           <div class="breakdown-row"><span class="b-label"><i class="bi bi-people-fill"></i> Passengers</span><span class="b-value" id="summary-pax">0</span></div>
@@ -792,34 +697,56 @@ h1,h2,h3,h4,h5,h6,
           <div class="breakdown-row"><span class="b-label"><i class="bi bi-cash-stack"></i> Trip Fare</span><span class="b-value" id="summary-fare">₱0.00</span></div>
           <div class="breakdown-row"><span class="b-label"><i class="bi bi-stopwatch-fill"></i> Duration</span><span class="b-value" id="summary-duration">0:00:00</span></div>
         </div>
-
-        <!-- Nudge to End of Day -->
-        <div style="background:#FFF7ED;border:1px solid #FED7AA;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:10px;">
-          <i class="bi bi-info-circle-fill" style="color:#D97706;font-size:18px;flex-shrink:0;"></i>
-          <span style="font-size:13px;color:#92400E;font-family:var(--font-body);">Rent deduction is calculated when you tap <strong>End of Day</strong> on the dashboard.</span>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button class="btn-primary-green" onclick="showScreen('alltrips')"><i class="bi bi-list-check"></i> View All Today's Trips</button>
+          <button class="btn-outline-green" onclick="startNewTrip()"><i class="bi bi-plus-circle-fill"></i> Start New Trip</button>
         </div>
-
-        <button class="btn-danger-outline" style="border-color:#D97706;color:#92400E;background:#FFF7ED;" onclick="openEndOfDayModal()"><i class="bi bi-moon-stars-fill" style="color:#D97706;"></i> End of Day</button>
-        <button class="btn-primary-green" onclick="showScreen('dashboard')"><i class="bi bi-plus-circle-fill"></i> Start New Trip</button>
-        <button class="btn-outline-green" style="margin-bottom:16px;" onclick="showScreen('history')"><i class="bi bi-bar-chart-line-fill"></i> View History</button>
       </div>
     </div>
 
-    <!-- ══════════ SCREEN: HISTORY ══════════ -->
+    <!-- ALL TRIPS -->
+    <div id="screen-alltrips" class="screen">
+      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:44px 24px 20px;border-radius:0 0 28px 28px;flex-shrink:0;">
+        <button class="back-btn" onclick="showScreen('dashboard')" style="margin-bottom:10px;"><i class="bi bi-arrow-left"></i></button>
+        <h1 style="font-size:22px;font-weight:700;color:white;font-family:var(--font-head);margin-bottom:2px;">Today's Trips</h1>
+        <p style="color:rgba(255,255,255,0.7);font-size:13px;font-family:var(--font-body);" id="alltrips-date">—</p>
+      </div>
+      <div class="screen-content-with-nav">
+        <div style="background:white;border-radius:20px;padding:20px;box-shadow:0 4px 16px rgba(0,0,0,0.07);display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--gray-400);font-family:var(--font-head);">Total Fare Today</div>
+            <div style="font-size:28px;font-weight:800;color:var(--emerald-700);font-family:var(--font-head);" id="alltrips-total-fare">₱0.00</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--gray-400);font-family:var(--font-head);">Trips</div>
+            <div style="font-size:28px;font-weight:800;color:var(--gray-900);font-family:var(--font-head);" id="alltrips-count">0</div>
+          </div>
+        </div>
+        <div id="alltrips-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button class="btn-danger-outline" style="border-color:#D97706;color:#92400E;background:#FFF7ED;" onclick="openEndOfDayModal()">
+            <i class="bi bi-moon-stars-fill" style="color:#D97706;"></i> End of Day — View Full Summary
+          </button>
+          <button class="btn-outline-green" onclick="startNewTrip()"><i class="bi bi-plus-circle-fill"></i> Start New Trip</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
     <div id="screen-history" class="screen">
       <div class="gradient-header" style="padding:52px 24px 24px;">
         <h1 style="font-size:24px;font-weight:700;color:white;margin-bottom:2px;font-family:var(--font-head);">Trip History</h1>
         <p style="color:rgba(255,255,255,0.7);font-size:13px;font-family:var(--font-body);">UM Matina – Zone A</p>
       </div>
-      <div class="screen-content-with-nav" style="margin-top:2px;">
+      <div class="screen-content-with-nav">
         <div class="filter-tabs-wrap">
-          <button class="filter-tab active" id="tab-today" onclick="setHistoryTab('today')">Today</button>
-          <button class="filter-tab" id="tab-weekly" onclick="setHistoryTab('weekly')">Weekly</button>
+          <button class="filter-tab" id="tab-today" onclick="setHistoryTab('today')">Today</button>
+          <button class="filter-tab active" id="tab-weekly" onclick="setHistoryTab('weekly')">Weekly</button>
           <button class="filter-tab" id="tab-monthly" onclick="setHistoryTab('monthly')">Monthly</button>
           <button class="filter-tab" id="tab-yearly" onclick="setHistoryTab('yearly')">Yearly</button>
         </div>
         <div class="hist-stats-row">
-          <div class="hist-stat-card"><div class="hist-stat-label">Trips</div><div class="hist-stat-value" id="hist-trips">0</div></div>
+          <div class="hist-stat-card"><div class="hist-stat-label">Days</div><div class="hist-stat-value" id="hist-trips">0</div></div>
           <div class="hist-stat-card"><div class="hist-stat-label">Total Fare</div><div class="hist-stat-value" id="hist-fare" style="font-size:15px;">₱0</div></div>
           <div class="hist-stat-card"><div class="hist-stat-label">Net Income</div><div class="hist-stat-value" id="hist-net" style="font-size:15px;">₱0</div></div>
         </div>
@@ -827,7 +754,7 @@ h1,h2,h3,h4,h5,h6,
       </div>
     </div>
 
-    <!-- ══════════ SCREEN: SETTINGS ══════════ -->
+    <!-- SETTINGS -->
     <div id="screen-settings" class="screen">
       <div class="gradient-header" style="padding:52px 24px 28px;">
         <div style="display:flex;align-items:center;gap:16px;">
@@ -839,8 +766,7 @@ h1,h2,h3,h4,h5,h6,
           </div>
         </div>
       </div>
-      <div class="screen-content-with-nav" style="margin-top:2px;">
-
+      <div class="screen-content-with-nav">
         <div class="settings-card">
           <div class="section-title">Zone Configuration</div>
           <div class="settings-row" onclick="editSetting('baseFare')">
@@ -865,7 +791,6 @@ h1,h2,h3,h4,h5,h6,
             <div style="display:flex;align-items:center;gap:8px;"><span class="settings-row-value" id="set-zone-val" style="max-width:120px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;">UM Matina</span><i class="bi bi-chevron-right" style="font-size:11px;color:var(--gray-300);"></i></div>
           </div>
         </div>
-
         <div class="settings-card">
           <div class="section-title">Support</div>
           <div class="settings-row" onclick="showPrivacyModal()">
@@ -877,33 +802,22 @@ h1,h2,h3,h4,h5,h6,
             <i class="bi bi-chevron-right" style="font-size:11px;color:var(--gray-300);"></i>
           </div>
         </div>
-
         <div class="settings-card">
           <div class="section-title">Data Management</div>
           <button class="btn-danger-outline" style="font-size:14px;padding:11px;" onclick="confirmClearHistory()"><i class="bi bi-trash3-fill"></i> Clear Trip History</button>
         </div>
-
-        <button class="btn-danger-outline" style="margin-bottom:20px;" onclick="confirmSignOut()"><i class="bi bi-box-arrow-left"></i> Sign Out</button>
+        <button class="btn-danger-outline" style="margin-bottom:8px;" onclick="confirmSignOut()"><i class="bi bi-box-arrow-left"></i> Sign Out</button>
       </div>
     </div>
 
-    <!-- Bottom Nav -->
-    <nav id="bottom-nav" style="display:none;">
-      <button class="nav-tab" id="nav-home" onclick="navTo('dashboard')">
-        <div class="nav-icon-wrap"><i class="bi bi-house-fill"></i></div>
-        <span class="nav-label">Home</span>
-      </button>
-      <button class="nav-tab" id="nav-history" onclick="navTo('history')">
-        <div class="nav-icon-wrap"><i class="bi bi-bar-chart-fill"></i></div>
-        <span class="nav-label">History</span>
-      </button>
-      <button class="nav-tab" id="nav-settings" onclick="navTo('settings')">
-        <div class="nav-icon-wrap"><i class="bi bi-person-fill"></i></div>
-        <span class="nav-label">Profile</span>
-      </button>
-    </nav>
-
   </div><!-- /app-container -->
+
+  <!-- Bottom Nav -->
+  <nav id="bottom-nav-fixed">
+    <button class="nav-tab" id="nav-home-f" onclick="navTo('dashboard')"><div class="nav-icon-wrap"><i class="bi bi-house-fill"></i></div><span class="nav-label">Home</span></button>
+    <button class="nav-tab" id="nav-history-f" onclick="navTo('history')"><div class="nav-icon-wrap"><i class="bi bi-bar-chart-fill"></i></div><span class="nav-label">History</span></button>
+    <button class="nav-tab" id="nav-settings-f" onclick="navTo('settings')"><div class="nav-icon-wrap"><i class="bi bi-person-fill"></i></div><span class="nav-label">Profile</span></button>
+  </nav>
 
   <!-- Drop-off Modal -->
   <div id="modal-backdrop" onclick="closeDropoffModal()"></div>
@@ -914,26 +828,21 @@ h1,h2,h3,h4,h5,h6,
         <h3 style="font-size:20px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);" id="modal-title">Drop-off #1</h3>
         <button onclick="closeDropoffModal()" style="background:var(--gray-100);border:none;width:36px;height:36px;border-radius:12px;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;"><i class="bi bi-x-lg"></i></button>
       </div>
-      <!-- Mini map — tap anywhere to place drop-off pin -->
       <div class="modal-map-mini">
         <div id="modal-map-container" style="height:100%;width:100%;"></div>
         <div class="modal-tap-hint" id="modal-tap-hint"><i class="bi bi-hand-index-thumb-fill"></i> Tap map to pin drop-off location</div>
         <div class="modal-map-mini-label" id="modal-map-label"><i class="bi bi-geo-alt-fill"></i> Tap to place pin</div>
-        <!-- Zone status indicator -->
         <div id="modal-zone-indicator" style="display:none;position:absolute;top:8px;right:8px;z-index:500;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:700;font-family:var(--font-head);box-shadow:0 2px 8px rgba(0,0,0,0.2);"></div>
-        <!-- Map zoom controls -->
         <div style="position:absolute;bottom:8px;right:8px;z-index:500;display:flex;flex-direction:column;gap:4px;">
           <button onclick="modalMapZoomIn()" style="width:28px;height:28px;background:white;border:1px solid var(--gray-200);border-radius:8px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.15);"><i class="bi bi-plus"></i></button>
           <button onclick="modalMapZoomOut()" style="width:28px;height:28px;background:white;border:1px solid var(--gray-200);border-radius:8px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.15);"><i class="bi bi-dash"></i></button>
         </div>
-        <!-- Legend -->
         <div style="position:absolute;bottom:8px;left:8px;z-index:500;background:white;border-radius:8px;padding:4px 8px;font-size:10px;font-family:var(--font-head);color:var(--gray-600);box-shadow:0 2px 6px rgba(0,0,0,0.12);display:flex;align-items:center;gap:6px;">
           <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#3B82F6;"></span> TODA
           <span style="display:inline-block;width:14px;height:3px;background:#10B981;border-radius:2px;border-top:1px dashed #10B981;"></span> Boundary
         </div>
       </div>
-      <!-- Coords display -->
-      <div id="modal-coords-row" style="display:none;background:var(--gray-50);border-radius:12px;padding:8px 12px;margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+      <div id="modal-coords-row" style="display:none;background:var(--gray-50);border-radius:12px;padding:8px 12px;margin-bottom:12px;align-items:center;gap:8px;">
         <i class="bi bi-crosshair" style="color:var(--emerald-600);font-size:14px;"></i>
         <span style="font-size:12px;color:var(--gray-500);font-family:var(--font-body);">Pinned at:</span>
         <span style="font-size:12px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);" id="modal-coords-text">—</span>
@@ -962,14 +871,11 @@ h1,h2,h3,h4,h5,h6,
     </div>
   </div>
 
-  <!-- ══ END OF DAY MODAL ══ -->
-  <div id="eod-backdrop" onclick="closeEndOfDayModal()" style="position:fixed;inset:0;background:rgba(17,24,39,0.55);backdrop-filter:blur(4px);z-index:1010;opacity:0;pointer-events:none;transition:opacity 0.3s;"></div>
-  <div id="eod-modal" style="position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(100%);width:390px;background:var(--bg);border-radius:28px 28px 0 0;z-index:1011;transition:transform 0.38s cubic-bezier(0.34,1.2,0.64,1);padding:0 0 32px;max-height:90vh;overflow-y:auto;scrollbar-width:none;">
-
+  <!-- END OF DAY MODAL -->
+  <div id="eod-backdrop" onclick="closeEndOfDayModal()" style="position:absolute;inset:0;background:rgba(17,24,39,0.55);backdrop-filter:blur(4px);z-index:1010;opacity:0;pointer-events:none;transition:opacity 0.3s;"></div>
+  <div id="eod-modal" style="position:absolute;bottom:0;left:0;right:0;transform:translateY(100%);background:var(--bg);border-radius:28px 28px 0 0;z-index:1011;transition:transform 0.38s cubic-bezier(0.34,1.2,0.64,1);padding:0 0 32px;max-height:90%;overflow-y:auto;scrollbar-width:none;">
     <div style="padding:0 24px;">
       <div class="drag-handle"></div>
-
-      <!-- Header -->
       <div style="text-align:center;margin-bottom:20px;">
         <div style="width:64px;height:64px;background:linear-gradient(135deg,#D97706,#92400E);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;box-shadow:0 8px 24px rgba(217,119,6,0.35);">
           <i class="bi bi-moon-stars-fill" style="font-size:28px;color:white;"></i>
@@ -977,34 +883,17 @@ h1,h2,h3,h4,h5,h6,
         <h3 style="font-size:22px;font-weight:800;color:var(--gray-900);font-family:var(--font-head);">End of Day Summary</h3>
         <p style="font-size:13px;color:var(--gray-500);font-family:var(--font-body);" id="eod-date">Today</p>
       </div>
-
-      <!-- Net income hero -->
       <div id="eod-net-card" style="background:white;border-radius:20px;padding:20px;text-align:center;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,0.07);border:2px solid var(--emerald-100);">
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--gray-400);margin-bottom:6px;font-family:var(--font-head);">Today's Net Income</div>
         <div style="font-size:44px;font-weight:800;letter-spacing:-2px;font-family:var(--font-head);" id="eod-net-amount">₱0.00</div>
         <div style="font-size:13px;color:var(--gray-400);margin-top:4px;font-family:var(--font-body);" id="eod-net-label">After rent deduction</div>
       </div>
-
-      <!-- Breakdown card -->
       <div style="background:white;border-radius:20px;padding:18px 20px;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,0.07);">
         <div class="section-title" style="margin-bottom:10px;"><i class="bi bi-receipt-cutoff" style="margin-right:6px;"></i>Day Breakdown</div>
-
-        <div class="breakdown-row">
-          <span class="b-label"><i class="bi bi-arrow-repeat"></i> Total Trips Today</span>
-          <span class="b-value" id="eod-trips">0</span>
-        </div>
-        <div class="breakdown-row">
-          <span class="b-label"><i class="bi bi-people-fill"></i> Total Passengers</span>
-          <span class="b-value" id="eod-pax">0</span>
-        </div>
-        <div class="breakdown-row">
-          <span class="b-label"><i class="bi bi-signpost-split-fill"></i> Total Distance</span>
-          <span class="b-value" id="eod-dist">0 km</span>
-        </div>
-        <div class="breakdown-row">
-          <span class="b-label"><i class="bi bi-cash-stack"></i> Total Fare Earned</span>
-          <span class="b-value" id="eod-total-fare">₱0.00</span>
-        </div>
+        <div class="breakdown-row"><span class="b-label"><i class="bi bi-arrow-repeat"></i> Total Trips Today</span><span class="b-value" id="eod-trips">0</span></div>
+        <div class="breakdown-row"><span class="b-label"><i class="bi bi-people-fill"></i> Total Passengers</span><span class="b-value" id="eod-pax">0</span></div>
+        <div class="breakdown-row"><span class="b-label"><i class="bi bi-signpost-split-fill"></i> Total Distance</span><span class="b-value" id="eod-dist">0 km</span></div>
+        <div class="breakdown-row"><span class="b-label"><i class="bi bi-cash-stack"></i> Total Fare Earned</span><span class="b-value" id="eod-total-fare">₱0.00</span></div>
         <div class="breakdown-row" id="eod-rent-row" style="display:none;">
           <span class="b-label"><i class="bi bi-car-front-fill" style="color:var(--red-500);"></i> Rent Deduction</span>
           <span class="b-value red" id="eod-rent">-₱0.00</span>
@@ -1014,23 +903,18 @@ h1,h2,h3,h4,h5,h6,
           <span style="font-size:22px;font-weight:800;font-family:var(--font-head);" id="eod-net-inline">₱0.00</span>
         </div>
       </div>
-
-      <!-- Per-trip list -->
       <div style="background:white;border-radius:20px;padding:18px 20px;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,0.07);">
         <div class="section-title" style="margin-bottom:10px;"><i class="bi bi-list-check" style="margin-right:6px;"></i>Trips Today</div>
         <div id="eod-trips-list"></div>
       </div>
-
-      <!-- Copy + Close -->
       <button class="btn-outline-green" onclick="copyEodSummary()" style="margin-bottom:10px;"><i class="bi bi-clipboard-check-fill"></i> Copy Summary</button>
-      <button class="btn-primary-green" onclick="closeEndOfDayModal()"><i class="bi bi-x-circle-fill"></i> Close</button>
+      <button class="btn-primary-green" id="eod-confirm-btn" onclick="confirmEndOfDay()" style="background:linear-gradient(135deg,#D97706,#92400E);box-shadow:0 8px 24px rgba(217,119,6,0.25);margin-bottom:10px;"><i class="bi bi-moon-stars-fill"></i> Confirm End of Day</button>
+      <button class="btn-outline-green" onclick="closeEndOfDayModal()" style="border-color:var(--gray-300);color:var(--gray-500);"><i class="bi bi-x-circle"></i> Cancel</button>
     </div>
   </div>
 
-  <!-- Toast container -->
   <div id="toast-container"></div>
 
-  <!-- Confirm modal -->
   <div id="confirm-modal">
     <div id="confirm-modal-bg" onclick="closeConfirmModal()"></div>
     <div id="confirm-modal-box">
@@ -1053,111 +937,70 @@ h1,h2,h3,h4,h5,h6,
 // 1. CONSTANTS & CONFIG
 // ═══════════════════════════════════════════════
 const KEYS = {
-  DRIVER:   'routemate_driver',
-  TRIPS:    'routemate_trips',
-  ACTIVE:   'routemate_active_trip',
-  SETTINGS: 'routemate_settings'
+  DRIVER:'routemate_driver', TRIPS:'routemate_trips',
+  ACTIVE:'routemate_active_trip', SETTINGS:'routemate_settings',
+  DAYS:'routemate_days'
 };
 const DEFAULT_SETTINGS = {
-  baseFare: 15, boundaryFee: 5, boundaryRadius: 0.172,
-  rentCost: 200, zone: 'UM Matina – Zone A',
-  centerLat: 7.065397, centerLng: 125.598745
+  baseFare:15, boundaryFee:5, boundaryRadius:0.172,
+  rentCost:200, zone:'UM Matina – Zone A',
+  centerLat:7.065397, centerLng:125.598745
 };
-
 let selectedVehicle = 'Rented';
 let confirmCallback = null;
 
 // ═══════════════════════════════════════════════
 // 2. STORAGE HELPERS
 // ═══════════════════════════════════════════════
-function saveData(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
-function getData(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
-function getSettings() {
-  const stored = getData(KEYS.SETTINGS) || {};
-  const merged = Object.assign({}, DEFAULT_SETTINGS, stored);
-  // Always enforce boundary geometry from defaults (cannot be user-edited)
-  merged.centerLat     = DEFAULT_SETTINGS.centerLat;
-  merged.centerLng     = DEFAULT_SETTINGS.centerLng;
-  merged.boundaryRadius= DEFAULT_SETTINGS.boundaryRadius;
-  return merged;
+function saveData(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+function getData(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch{ return null; } }
+function getSettings(){
+  const s = getData(KEYS.SETTINGS) || {};
+  const m = Object.assign({}, DEFAULT_SETTINGS, s);
+  m.centerLat = DEFAULT_SETTINGS.centerLat;
+  m.centerLng = DEFAULT_SETTINGS.centerLng;
+  m.boundaryRadius = DEFAULT_SETTINGS.boundaryRadius;
+  return m;
 }
-function getTrips()    { return getData(KEYS.TRIPS)  || []; }
-function getDriver()   { return getData(KEYS.DRIVER); }
+function getTrips(){ return getData(KEYS.TRIPS) || []; }
+function getDriver(){ return getData(KEYS.DRIVER); }
 function getActiveTrip(){ return getData(KEYS.ACTIVE); }
+function getDays(){ return getData(KEYS.DAYS) || []; }
 
 // ═══════════════════════════════════════════════
 // 3. UTILITY FUNCTIONS
 // ═══════════════════════════════════════════════
-function formatPeso(amount) {
-  return '₱' + Math.abs(amount).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
-}
-function formatDuration(secs) {
-  const h=Math.floor(secs/3600), m=Math.floor((secs%3600)/60), s=secs%60;
-  return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
-}
-function formatDisplayDate(ts) {
-  const d=new Date(ts);
-  const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
-  let h=d.getHours(), mi=d.getMinutes(), ap=h>=12?'PM':'AM';
-  h=h%12||12;
-  return `${mo} ${d.getDate()} · ${h}:${String(mi).padStart(2,'0')} ${ap}`;
-}
-function formatTime(ts) {
-  const d=new Date(ts); let h=d.getHours(), m=d.getMinutes(), ap=h>=12?'PM':'AM';
-  h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`;
-}
-function formatDate(ts) {
-  const d=new Date(ts);
-  return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getDate();
-}
-function isToday(ts)    { const d=new Date(ts),t=new Date(); return d.toDateString()===t.toDateString(); }
-function isThisWeek(ts) { return Date.now()-ts<=7*864e5; }
+function formatPeso(a){ return '₱'+Math.abs(a).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function formatDuration(s){ const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60; return [h,m,sc].map(v=>String(v).padStart(2,'0')).join(':'); }
+function formatDisplayDate(ts){ const d=new Date(ts); const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; let h=d.getHours(),mi=d.getMinutes(),ap=h>=12?'PM':'AM'; h=h%12||12; return `${mo} ${d.getDate()} · ${h}:${String(mi).padStart(2,'0')} ${ap}`; }
+function formatTime(ts){ const d=new Date(ts); let h=d.getHours(),m=d.getMinutes(),ap=h>=12?'PM':'AM'; h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`; }
+function formatDate(ts){ const d=new Date(ts); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getDate(); }
+function isToday(ts){ const d=new Date(ts),t=new Date(); return d.toDateString()===t.toDateString(); }
+function isThisWeek(ts){ return Date.now()-ts<=7*864e5; }
 function isThisMonth(ts){ return Date.now()-ts<=30*864e5; }
-function isThisYear(ts) { return Date.now()-ts<=365*864e5; }
-
-function haversineDistance(la1,ln1,la2,ln2) {
-  const R=6371, dLa=(la2-la1)*Math.PI/180, dLn=(ln2-ln1)*Math.PI/180;
-  const a=Math.sin(dLa/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLn/2)**2;
-  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+function isThisYear(ts){ return Date.now()-ts<=365*864e5; }
+function haversineDistance(la1,ln1,la2,ln2){ const R=6371,dLa=(la2-la1)*Math.PI/180,dLn=(ln2-ln1)*Math.PI/180; const a=Math.sin(dLa/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLn/2)**2; return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)); }
+function isOutsideBoundary(lat,lng){ const s=getSettings(); return haversineDistance(lat,lng,s.centerLat,s.centerLng)>s.boundaryRadius; }
+function generateTripId(){ return 'trip_'+Date.now()+'_'+Math.random().toString(36).substr(2,9); }
+function getGreeting(){ const h=new Date().getHours(); return h<12?'Good morning ☀️':h<17?'Good afternoon 🌤️':'Good evening 🌙'; }
+function getTodayTripCount(){ return getTrips().filter(t=>isToday(t.timestamp)).length; }
+function getTodayTotalFare(includeActive=true){
+  const c = getTrips().filter(t=>isToday(t.timestamp)).reduce((s,t)=>s+(t.totalFare||0),0);
+  if(!includeActive) return c;
+  const a = getActiveTrip();
+  return c + (a ? a.dropoffs.reduce((s,d)=>s+d.totalFare,0) : 0);
 }
-function isOutsideBoundary(lat,lng) {
-  const s=getSettings();
-  return haversineDistance(lat,lng,s.centerLat,s.centerLng) > s.boundaryRadius;
-}
-function generateTripId() { return 'trip_'+Date.now()+'_'+Math.random().toString(36).substr(2,9); }
-function getGreeting() {
-  const h=new Date().getHours();
-  return h<12?'Good morning ☀️':h<17?'Good afternoon 🌤️':'Good evening 🌙';
-}
-function getTodayTripCount() { return getTrips().filter(t=>isToday(t.timestamp)).length; }
-
-/** Sum of all today's completed trip fares */
-function getTodayTotalFare(includeActiveTrip = true) {
-  const todayCompleted = getTrips().filter(t => isToday(t.timestamp))
-    .reduce((sum,t) => sum+(t.totalFare||0), 0);
-  if (!includeActiveTrip) return todayCompleted;
-  const active = getActiveTrip();
-  const activeFare = active ? active.dropoffs.reduce((s,d)=>s+d.totalFare,0) : 0;
-  return todayCompleted + activeFare;
-}
-
-// Status clock
-function updateStatusClock() {
-  const d=new Date(); let h=d.getHours(), m=d.getMinutes();
-  const el=document.getElementById('status-time');
-  if(el) el.textContent=`${h}:${String(m).padStart(2,'0')}`;
-}
-setInterval(updateStatusClock,15000);
-updateStatusClock();
+function updateStatusClock(){ const d=new Date(); const el=document.getElementById('status-time'); if(el) el.textContent=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; }
+setInterval(updateStatusClock,15000); updateStatusClock();
 
 // ═══════════════════════════════════════════════
 // 4. TOAST
 // ═══════════════════════════════════════════════
-function showToast(message, type='success', icon='') {
+function showToast(msg,type='success',icon=''){
   const c=document.getElementById('toast-container');
   const t=document.createElement('div');
   t.className=`toast-msg ${type}`;
-  t.innerHTML=(icon?`<i class="${icon}"></i> `:'')+message;
+  t.innerHTML=(icon?`<i class="${icon}"></i> `:'')+msg;
   c.appendChild(t);
   setTimeout(()=>{ t.classList.add('fade-out'); setTimeout(()=>t.remove(),350); },3000);
 }
@@ -1165,77 +1008,78 @@ function showToast(message, type='success', icon='') {
 // ═══════════════════════════════════════════════
 // 5. SCREEN ROUTER
 // ═══════════════════════════════════════════════
-const NAV_SCREENS=['dashboard','history','settings'];
+const NO_NAV_SCREENS = ['landing', 'login', 'signup'];
 
-function showScreen(id) {
-  document.querySelectorAll('.screen').forEach(s=>{ s.classList.remove('active'); s.style.display='none'; });
-  const sc=document.getElementById('screen-'+id);
-  if(sc){ sc.style.display='flex'; sc.classList.add('active'); }
-  const nav=document.getElementById('bottom-nav');
-  if(NAV_SCREENS.includes(id)){ nav.style.display='flex'; setActiveTab(id); }
-  else nav.style.display='none';
-  if(id==='dashboard')   refreshDashboard();
-  else if(id==='history') loadHistory('today');
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{ s.classList.remove('active'); });
+  const sc = document.getElementById('screen-'+id);
+  if(sc){ sc.classList.add('active'); }
+  const nav = document.getElementById('bottom-nav-fixed');
+  const showNav = !NO_NAV_SCREENS.includes(id);
+  nav.style.display = showNav ? 'flex' : 'none';
+  if(showNav) setActiveTab(id);
+  if(id==='dashboard')     refreshDashboard();
+  else if(id==='history')  loadHistory('today');
   else if(id==='settings') loadSettingsData();
   else if(id==='getstarted') loadGetStartedData();
   else if(id==='tripsummary') loadTripSummary();
-  document.getElementById('app-container').scrollTop=0;
+  else if(id==='alltrips') loadAllTrips();
+  // Scroll the scrollable content area back to top
+  const contentEl = sc && sc.querySelector('.screen-content-with-nav');
+  if(contentEl) contentEl.scrollTop = 0;
 }
 
-function setActiveTab(sid) {
+function setActiveTab(sid){
   document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
-  const m={dashboard:'nav-home',history:'nav-history',settings:'nav-settings'};
-  const el=document.getElementById(m[sid]); if(el) el.classList.add('active');
+  const m = { dashboard:'nav-home-f', history:'nav-history-f', settings:'nav-settings-f',
+               getstarted:'nav-home-f', tripsummary:'nav-home-f', alltrips:'nav-home-f' };
+  const el = document.getElementById(m[sid]); if(el) el.classList.add('active');
 }
 
-function navTo(id) {
-  if(!getDriver()&&id!=='settings'){ showScreen('login'); return; }
+function navTo(id){
+  if(!getDriver() && id!=='settings'){ showScreen('login'); return; }
   showScreen(id);
 }
 
-function devGo(id, btn) {
-  document.querySelectorAll('#screen-switcher button').forEach(b=>b.classList.remove('active'));
-  if(btn) btn.classList.add('active');
-  showScreen(id);
-}
+
 
 // ═══════════════════════════════════════════════
-// 6. LOGIN
+// 6. AUTH
 // ═══════════════════════════════════════════════
-function selectVehicle(v) {
+function selectVehicle(v){
   selectedVehicle=v;
   document.getElementById('seg-rented').classList.toggle('active',v==='Rented');
   document.getElementById('seg-owned').classList.toggle('active',v==='Owned');
 }
 
-function handleSignup() {
+function handleSignup(){
   const name=document.getElementById('signup-name').value.trim();
   const email=document.getElementById('signup-email').value.trim();
   let valid=true;
-  const errN=document.getElementById('err-signup-name'), errE=document.getElementById('err-signup-email');
+  const errN=document.getElementById('err-signup-name'),errE=document.getElementById('err-signup-email');
   if(name.length<2){ errN.classList.add('visible'); document.getElementById('signup-name').classList.add('input-error'); valid=false; }
   else{ errN.classList.remove('visible'); document.getElementById('signup-name').classList.remove('input-error'); }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ errE.classList.add('visible'); document.getElementById('signup-email').classList.add('input-error'); valid=false; }
   else{ errE.classList.remove('visible'); document.getElementById('signup-email').classList.remove('input-error'); }
   if(!valid) return;
-  saveData(KEYS.DRIVER,{ name, email, vehicle:selectedVehicle, createdAt:new Date().toISOString().split('T')[0] });
+  saveData(KEYS.DRIVER,{name,email,vehicle:selectedVehicle,createdAt:new Date().toISOString().split('T')[0]});
   if(!getData(KEYS.SETTINGS)) saveData(KEYS.SETTINGS,DEFAULT_SETTINGS);
   showScreen('dashboard');
   showToast('Welcome, '+name.split(' ')[0]+'! 🛺','success','bi bi-check-circle-fill');
 }
 
-function handleLogin() {
+function handleLogin(){
   const name=document.getElementById('input-name').value.trim();
   const email=document.getElementById('input-email').value.trim();
   let valid=true;
-  const errN=document.getElementById('err-name'), errE=document.getElementById('err-email');
+  const errN=document.getElementById('err-name'),errE=document.getElementById('err-email');
   if(name.length<2){ errN.classList.add('visible'); document.getElementById('input-name').classList.add('input-error'); valid=false; }
   else{ errN.classList.remove('visible'); document.getElementById('input-name').classList.remove('input-error'); }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ errE.classList.add('visible'); document.getElementById('input-email').classList.add('input-error'); valid=false; }
   else{ errE.classList.remove('visible'); document.getElementById('input-email').classList.remove('input-error'); }
   if(!valid) return;
   const existing=getDriver();
-  saveData(KEYS.DRIVER,{ name, email, vehicle:existing?existing.vehicle:'Rented', createdAt:existing?existing.createdAt:new Date().toISOString().split('T')[0] });
+  saveData(KEYS.DRIVER,{name,email,vehicle:existing?existing.vehicle:'Rented',createdAt:existing?existing.createdAt:new Date().toISOString().split('T')[0]});
   if(!getData(KEYS.SETTINGS)) saveData(KEYS.SETTINGS,DEFAULT_SETTINGS);
   showScreen('dashboard');
   showToast('Welcome back, '+name.split(' ')[0]+'!','success','bi bi-check-circle-fill');
@@ -1244,11 +1088,11 @@ function handleLogin() {
 // ═══════════════════════════════════════════════
 // 7. GET STARTED
 // ═══════════════════════════════════════════════
-function loadGetStartedData() {
-  const driver=getDriver(); if(!driver) return;
+function loadGetStartedData(){
+  const d=getDriver(); if(!d) return;
   document.getElementById('gs-greeting').textContent=getGreeting();
-  document.getElementById('gs-name').textContent=driver.name;
-  document.getElementById('gs-vehicle-badge').innerHTML=driver.vehicle==='Rented'?'<i class="bi bi-key-fill"></i> Rented':'<i class="bi bi-house-fill"></i> Owned';
+  document.getElementById('gs-name').textContent=d.name;
+  document.getElementById('gs-vehicle-badge').innerHTML=d.vehicle==='Rented'?'<i class="bi bi-key-fill"></i> Rented':'<i class="bi bi-house-fill"></i> Owned';
   document.getElementById('gs-trip-count').textContent=getTodayTripCount();
   document.getElementById('gs-base-fare').textContent='₱'+getSettings().baseFare;
 }
@@ -1256,395 +1100,283 @@ function loadGetStartedData() {
 // ═══════════════════════════════════════════════
 // 8. TRIP MANAGEMENT
 // ═══════════════════════════════════════════════
-function initNewTrip() {
-  const driver=getDriver();
-  const trip={
-    id: generateTripId(),
-    date: new Date().toISOString().split('T')[0],
-    time: formatTime(Date.now()),
-    timestamp: Date.now(),
-    passengers: 0, dropoffs: [],
-    totalDistance: 0, totalFare: 0,
-    netIncome: 0, duration: 0,
-    vehicle: driver?driver.vehicle:'Rented',
-    status: 'active', startTime: Date.now()
-  };
-  saveData(KEYS.ACTIVE, trip);
+function initNewTrip(){
+  const d=getDriver();
+  const trip={id:generateTripId(),date:new Date().toISOString().split('T')[0],time:formatTime(Date.now()),timestamp:Date.now(),passengers:0,dropoffs:[],totalDistance:0,totalFare:0,netIncome:0,duration:0,vehicle:d?d.vehicle:'Rented',status:'active',startTime:Date.now()};
+  saveData(KEYS.ACTIVE,trip);
+}
+
+function startNewTrip(){
+  initNewTrip();
+  showScreen('dashboard');
 }
 
 // ═══════════════════════════════════════════════
 // 9. DASHBOARD
 // ═══════════════════════════════════════════════
-function refreshDashboard() {
-  const driver=getDriver();
-  if(driver) {
-    document.getElementById('dash-driver-name').textContent=driver.name;
-    document.getElementById('dash-greeting').textContent=getGreeting();
-  }
-
-  // Auto-start trip if none active
+function refreshDashboard(){
+  const d=getDriver();
+  if(d){ document.getElementById('dash-driver-name').textContent=d.name; document.getElementById('dash-greeting').textContent=getGreeting(); }
   if(!getActiveTrip()) initNewTrip();
-
   const trip=getActiveTrip();
   updateDropoffDisplay(trip.dropoffs.length);
   updateIncomeDisplay();
   initMap();
 }
 
-function updateDropoffDisplay(count) {
+function updateDropoffDisplay(count){
   document.getElementById('dropoff-count').textContent=count;
   document.getElementById('dropoff-remaining').textContent=Math.max(0,6-count)+' remaining';
   document.querySelectorAll('.progress-seg').forEach((seg,i)=>seg.classList.toggle('filled',i<count));
 }
 
-function updateIncomeDisplay() {
+function updateIncomeDisplay(){
   const trip=getActiveTrip();
-  const tripFare=trip?trip.dropoffs.reduce((sum,d)=>sum+d.totalFare,0):0;
+  const tripFare=trip?trip.dropoffs.reduce((s,d)=>s+d.totalFare,0):0;
   const todayFare=getTodayTotalFare(true);
   const todayCount=getTrips().filter(t=>isToday(t.timestamp)).length+(trip&&trip.dropoffs.length>0?1:0);
-
   document.getElementById('inc-trip-fare').textContent=formatPeso(tripFare);
   document.getElementById('inc-total-fare').textContent=formatPeso(todayFare);
   document.getElementById('inc-trip-count').textContent=todayCount+' trip'+(todayCount!==1?'s':'');
 }
 
-function endTrip() {
+function endTrip(){
   const trip=getActiveTrip();
-  if(!trip||trip.dropoffs.length===0){
-    showToast('Add at least one drop-off first!','warning','bi bi-exclamation-triangle-fill');
-    return;
-  }
+  if(!trip||trip.dropoffs.length===0){ showToast('Add at least one drop-off first!','warning','bi bi-exclamation-triangle-fill'); return; }
   trip.status='completed';
   trip.duration=Math.floor((Date.now()-(trip.startTime||Date.now()))/1000);
   trip.passengers=trip.dropoffs.length;
-  trip.totalFare=trip.dropoffs.reduce((sum,d)=>sum+d.totalFare,0);
-  trip.totalDistance=trip.dropoffs.reduce((sum,d)=>sum+d.distance,0);
-  trip.netIncome=trip.totalFare;
-  trip.rentCost=0;
-
+  trip.totalFare=trip.dropoffs.reduce((s,d)=>s+d.totalFare,0);
+  trip.totalDistance=trip.dropoffs.reduce((s,d)=>s+d.distance,0);
+  trip.netIncome=trip.totalFare; trip.rentCost=0;
   const trips=getTrips(); trips.push(trip);
   saveData(KEYS.TRIPS,trips); saveData(KEYS.ACTIVE,null);
   showScreen('tripsummary');
 }
 
-function confirmEndTrip() {
+function confirmEndTrip(){
   const trip=getActiveTrip();
-  if(!trip||trip.dropoffs.length===0){
-    showToast('No drop-offs logged yet for this trip!','warning','bi bi-exclamation-triangle-fill');
-    return;
-  }
-  showConfirmModal(
-    'End Trip?',
-    `Save this trip with ${trip.dropoffs.length} passenger${trip.dropoffs.length>1?'s':''} and ${formatPeso(trip.dropoffs.reduce((s,d)=>s+d.totalFare,0))} fare?`,
-    ()=>endTrip()
-  );
+  if(!trip||trip.dropoffs.length===0){ showToast('No drop-offs logged yet!','warning','bi bi-exclamation-triangle-fill'); return; }
+  showConfirmModal('End Trip?',`Save this trip with ${trip.dropoffs.length} passenger${trip.dropoffs.length>1?'s':''} and ${formatPeso(trip.dropoffs.reduce((s,d)=>s+d.totalFare,0))} fare?`,()=>endTrip());
 }
 
 // ═══════════════════════════════════════════════
-// END OF DAY MODAL
+// 10. END OF DAY MODAL
 // ═══════════════════════════════════════════════
-function openEndOfDayModal() {
-  const driver=getDriver();
-  const s=getSettings();
-  const todayTrips=getTrips().filter(t=>isToday(t.timestamp));
-
-  // Also include active trip if any
-  const activeTrip=getActiveTrip();
-  const allTrips=[...todayTrips];
-
-  const totalFare=allTrips.reduce((sum,t)=>sum+(t.totalFare||0),0);
-  const totalPax=allTrips.reduce((sum,t)=>sum+(t.passengers||t.dropoffs.length||0),0);
-  const totalDist=allTrips.reduce((sum,t)=>sum+(t.totalDistance||0),0);
-  const rent=(driver&&driver.vehicle==='Rented')?s.rentCost:0;
-  const netIncome=totalFare-rent;
-
-  // Header date
-  document.getElementById('eod-date').textContent=new Date().toLocaleDateString('en-PH',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
-
-  // Net hero
-  const netAmountEl=document.getElementById('eod-net-amount');
-  netAmountEl.textContent=(netIncome<0?'-':'')+formatPeso(netIncome);
-  netAmountEl.style.color=netIncome>=0?'var(--emerald-600)':'var(--red-500)';
-  document.getElementById('eod-net-card').style.borderColor=netIncome>=0?'var(--emerald-100)':'#FCA5A5';
-  document.getElementById('eod-net-label').textContent=netIncome>=0?'Great work today! 🎉':'Below rent cost today';
-
-  // Stats
-  document.getElementById('eod-trips').textContent=allTrips.length;
-  document.getElementById('eod-pax').textContent=totalPax+' passengers';
-  document.getElementById('eod-dist').textContent=totalDist.toFixed(1)+' km';
-  document.getElementById('eod-total-fare').textContent=formatPeso(totalFare);
-
-  // Rent row
-  const rentRow=document.getElementById('eod-rent-row');
-  if(driver&&driver.vehicle==='Rented'){
-    rentRow.style.display='flex';
-    document.getElementById('eod-rent').textContent='-'+formatPeso(rent);
-  } else {
-    rentRow.style.display='none';
-  }
-
-  // Net inline
-  const netInlineEl=document.getElementById('eod-net-inline');
-  netInlineEl.textContent=(netIncome<0?'-':'')+formatPeso(netIncome);
-  netInlineEl.style.color=netIncome>=0?'var(--emerald-600)':'var(--red-500)';
-
-  // Per-trip list
-  const listEl=document.getElementById('eod-trips-list');
-  if(!allTrips.length){
-    listEl.innerHTML=`<div style="text-align:center;padding:16px;color:var(--gray-400);font-family:var(--font-body);font-size:13px;">No completed trips yet today.</div>`;
-  } else {
-    listEl.innerHTML=allTrips.map((t,i)=>`
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;${i<allTrips.length-1?'border-bottom:1px solid var(--gray-100);':''}">
-        <div>
-          <div style="font-size:13px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);">Trip ${i+1} · ${t.time||formatTime(t.timestamp)}</div>
-          <div style="font-size:11px;color:var(--gray-400);font-family:var(--font-body);">${t.passengers||t.dropoffs.length} pax · ${(t.totalDistance||0).toFixed(1)} km · ${formatDuration(t.duration||0)}</div>
-        </div>
-        <div style="font-size:15px;font-weight:700;color:var(--emerald-600);font-family:var(--font-head);">${formatPeso(t.totalFare||0)}</div>
-      </div>
-    `).join('');
-  }
-
-  // Show modal
-  document.getElementById('eod-backdrop').style.opacity='1';
-  document.getElementById('eod-backdrop').style.pointerEvents='all';
-  document.getElementById('eod-modal').style.transform='translateX(-50%) translateY(0)';
-}
-
-function closeEndOfDayModal() {
-  document.getElementById('eod-backdrop').style.opacity='0';
-  document.getElementById('eod-backdrop').style.pointerEvents='none';
-  document.getElementById('eod-modal').style.transform='translateX(-50%) translateY(100%)';
-}
-
-function copyEodSummary() {
+function buildDaySummary(){
   const driver=getDriver(); const s=getSettings();
   const todayTrips=getTrips().filter(t=>isToday(t.timestamp));
   const totalFare=todayTrips.reduce((sum,t)=>sum+(t.totalFare||0),0);
-  const totalPax=todayTrips.reduce((sum,t)=>sum+(t.passengers||0),0);
+  const totalPax=todayTrips.reduce((sum,t)=>sum+(t.passengers||t.dropoffs.length||0),0);
+  const totalDist=todayTrips.reduce((sum,t)=>sum+(t.totalDistance||0),0);
   const rent=(driver&&driver.vehicle==='Rented')?s.rentCost:0;
-  const net=totalFare-rent;
+  const netIncome=totalFare-rent;
+  return {
+    id:'day_'+Date.now(),
+    date: new Date().toISOString().split('T')[0],
+    timestamp: Date.now(),
+    tripCount: todayTrips.length,
+    totalPax, totalDist, totalFare,
+    rentCost: rent, netIncome,
+    vehicle: driver?driver.vehicle:'Rented',
+    trips: todayTrips
+  };
+}
+
+function openEndOfDayModal(){
+  if(!getTrips().filter(t=>isToday(t.timestamp)).length){
+    showToast('No trips recorded today yet!','warning','bi bi-exclamation-triangle-fill');
+    return;
+  }
+  const day=buildDaySummary();
+  document.getElementById('eod-date').textContent=new Date().toLocaleDateString('en-PH',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  const netAmountEl=document.getElementById('eod-net-amount');
+  netAmountEl.textContent=(day.netIncome<0?'-':'')+formatPeso(day.netIncome);
+  netAmountEl.style.color=day.netIncome>=0?'var(--emerald-600)':'var(--red-500)';
+  document.getElementById('eod-net-card').style.borderColor=day.netIncome>=0?'var(--emerald-100)':'#FCA5A5';
+  document.getElementById('eod-net-label').textContent=day.netIncome>=0?'Great work today! 🎉':'Below rent cost today';
+  document.getElementById('eod-trips').textContent=day.tripCount;
+  document.getElementById('eod-pax').textContent=day.totalPax+' passengers';
+  document.getElementById('eod-dist').textContent=day.totalDist.toFixed(1)+' km';
+  document.getElementById('eod-total-fare').textContent=formatPeso(day.totalFare);
+  const rentRow=document.getElementById('eod-rent-row');
+  if(day.rentCost>0){ rentRow.style.display='flex'; document.getElementById('eod-rent').textContent='-'+formatPeso(day.rentCost); }
+  else rentRow.style.display='none';
+  const netInlineEl=document.getElementById('eod-net-inline');
+  netInlineEl.textContent=(day.netIncome<0?'-':'')+formatPeso(day.netIncome);
+  netInlineEl.style.color=day.netIncome>=0?'var(--emerald-600)':'var(--red-500)';
+  const listEl=document.getElementById('eod-trips-list');
+  listEl.innerHTML=day.trips.map((t,i)=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;${i<day.trips.length-1?'border-bottom:1px solid var(--gray-100);':''}">
+      <div>
+        <div style="font-size:13px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);">Trip ${i+1} · ${t.time||formatTime(t.timestamp)}</div>
+        <div style="font-size:11px;color:var(--gray-400);font-family:var(--font-body);">${t.passengers||t.dropoffs.length} pax · ${(t.totalDistance||0).toFixed(1)} km · ${formatDuration(t.duration||0)}</div>
+      </div>
+      <div style="font-size:15px;font-weight:700;color:var(--emerald-600);font-family:var(--font-head);">${formatPeso(t.totalFare||0)}</div>
+    </div>`).join('');
+  document.getElementById('eod-confirm-btn').innerHTML='<i class="bi bi-moon-stars-fill"></i> Confirm End of Day';
+  document.getElementById('eod-backdrop').style.opacity='1';
+  document.getElementById('eod-backdrop').style.pointerEvents='all';
+  document.getElementById('eod-modal').style.transform='translateY(0)';
+}
+
+function confirmEndOfDay(){
+  const day=buildDaySummary();
+  const days=getDays();
+  const filtered=days.filter(d=>d.date!==day.date);
+  filtered.push(day);
+  saveData(KEYS.DAYS,filtered);
+  const allTrips=getTrips();
+  const keptTrips=allTrips.filter(t=>!isToday(t.timestamp));
+  saveData(KEYS.TRIPS,keptTrips);
+  saveData(KEYS.ACTIVE,null);
+  closeEndOfDayModal();
+  showToast('Day saved to history! Fresh start tomorrow 🌅','success','bi bi-check-circle-fill');
+  setTimeout(()=>showScreen('dashboard'),400);
+}
+
+function closeEndOfDayModal(){
+  document.getElementById('eod-backdrop').style.opacity='0';
+  document.getElementById('eod-backdrop').style.pointerEvents='none';
+  document.getElementById('eod-modal').style.transform='translateY(100%)';
+}
+
+function copyEodSummary(){
+  const day=buildDaySummary();
   const dateStr=new Date().toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'});
-  const text=`RouteMate – End of Day Summary\n${dateStr}\nTrips: ${todayTrips.length}\nPassengers: ${totalPax}\nTotal Fare: ${formatPeso(totalFare)}\nRent Deduction: -${formatPeso(rent)}\nNet Income: ${formatPeso(net)}`;
+  const text=`RouteMate – End of Day Summary\n${dateStr}\nTrips: ${day.tripCount}\nPassengers: ${day.totalPax}\nTotal Fare: ${formatPeso(day.totalFare)}\nRent Deduction: -${formatPeso(day.rentCost)}\nNet Income: ${formatPeso(day.netIncome)}`;
   navigator.clipboard&&navigator.clipboard.writeText(text).then(()=>showToast('Summary copied!','success','bi bi-clipboard-check'));
 }
+
+// ═══════════════════════════════════════════════
+// 11. MAP (DASHBOARD)
+// ═══════════════════════════════════════════════
 let map=null, driverMarker=null, dropoffMarkers=[], boundaryCircle=null;
 
-function initMap() {
+function initMap(){
   const container=document.getElementById('map-container');
   if(!container) return;
   if(map){ try{ map.remove(); }catch(e){} map=null; }
   container.innerHTML='';
   setTimeout(()=>{
-    try {
+    try{
       const s=getSettings();
-      map=L.map('map-container',{ center:[s.centerLat, s.centerLng], zoom:16, zoomControl:false, attributionControl:false, dragging:true, scrollWheelZoom:false });
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ subdomains:'abcd', maxZoom:20 }).addTo(map);
-      boundaryCircle=L.circle([s.centerLat,s.centerLng],{ radius:s.boundaryRadius*1000, color:'#10B981', weight:2, dashArray:'8 4', fillColor:'#10B981', fillOpacity:0.10 }).addTo(map);
-
-      // Update badge dynamically
+      map=L.map('map-container',{center:[s.centerLat,s.centerLng],zoom:16,zoomControl:false,attributionControl:false,dragging:true,scrollWheelZoom:false});
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20}).addTo(map);
+      boundaryCircle=L.circle([s.centerLat,s.centerLng],{radius:s.boundaryRadius*1000,color:'#10B981',weight:2,dashArray:'8 4',fillColor:'#10B981',fillOpacity:0.10}).addTo(map);
       const badge=document.getElementById('map-badge-zone');
       if(badge) badge.innerHTML=`<span class="pulse-dot" style="width:6px;height:6px;margin-right:4px;"></span> TODA Gravahan · ${Math.round(s.boundaryRadius*1000)}m zone`;
-
-      // TODA UM Gravahan marker
-      L.marker([s.centerLat,s.centerLng],{ icon:L.divIcon({ html:'<div style="background:#047857;color:white;font-size:9px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.2);font-family:Lexend,sans-serif;">🛺 TODA – UM Gravahan</div>', iconSize:[130,24], iconAnchor:[65,12], className:'' }) }).addTo(map);
-
-      // Driver dot
-      const driverIcon=L.divIcon({ html:'<div class="driver-dot"></div>', iconSize:[20,20], iconAnchor:[10,10], className:'' });
-      driverMarker=L.marker([s.centerLat,s.centerLng],{ icon:driverIcon }).addTo(map);
-
+      L.marker([s.centerLat,s.centerLng],{icon:L.divIcon({html:'<div style="background:#047857;color:white;font-size:9px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.2);font-family:Lexend,sans-serif;">🛺 TODA – UM Gravahan</div>',iconSize:[130,24],iconAnchor:[65,12],className:''})}).addTo(map);
+      const driverIcon=L.divIcon({html:'<div class="driver-dot"></div>',iconSize:[20,20],iconAnchor:[10,10],className:''});
+      driverMarker=L.marker([s.centerLat,s.centerLng],{icon:driverIcon}).addTo(map);
       loadExistingDropoffMarkers();
-
-      if(navigator.geolocation){
-        navigator.geolocation.getCurrentPosition(p=>updateDriverLocation(p.coords.latitude,p.coords.longitude),()=>{},{timeout:5000});
-      }
-    } catch(e){ console.warn('Map init:',e); }
-  },120);
+      if(navigator.geolocation){ navigator.geolocation.getCurrentPosition(p=>updateDriverLocation(p.coords.latitude,p.coords.longitude),()=>{},{timeout:5000}); }
+      // Fire invalidateSize multiple times to guarantee tiles render
+      setTimeout(()=>{ if(map) map.invalidateSize(true); }, 100);
+      setTimeout(()=>{ if(map) map.invalidateSize(true); }, 400);
+      setTimeout(()=>{ if(map) map.invalidateSize(true); }, 800);
+    }catch(e){ console.warn('Map init:',e); }
+  },250);
 }
 
-function loadExistingDropoffMarkers() {
+function loadExistingDropoffMarkers(){
   const trip=getActiveTrip(); if(!trip||!map) return;
   dropoffMarkers.forEach(m=>{ try{ map.removeLayer(m); }catch(e){} });
   dropoffMarkers=[];
   trip.dropoffs.forEach(d=>addDropoffPin(d.number,d.lat,d.lng));
 }
 
-function addDropoffPin(number,lat,lng) {
+function addDropoffPin(number,lat,lng){
   if(!map) return;
-  try {
-    const icon=L.divIcon({
-      html:`<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,#10B981,#047857);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(5,150,105,0.4);"><span style="transform:rotate(45deg);color:white;font-size:10px;font-weight:700;font-family:Lexend;">${number}</span></div>`,
-      iconSize:[28,34], iconAnchor:[14,34], className:''
-    });
+  try{
+    const icon=L.divIcon({html:`<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,#10B981,#047857);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(5,150,105,0.4);"><span style="transform:rotate(45deg);color:white;font-size:10px;font-weight:700;font-family:Lexend;">${number}</span></div>`,iconSize:[28,34],iconAnchor:[14,34],className:''});
     const marker=L.marker([lat,lng],{icon}).addTo(map);
     dropoffMarkers.push(marker);
-    // Pan map to show new pin
     map.panTo([lat,lng],{animate:true,duration:0.5});
-  } catch(e){}
+  }catch(e){}
 }
 
-function updateDriverLocation(lat,lng) {
-  if(!map||!driverMarker) return;
-  try{ driverMarker.setLatLng([lat,lng]); }catch(e){}
-}
-function mapZoomIn()  { if(map) map.setZoom(map.getZoom()+1); }
-function mapZoomOut() { if(map) map.setZoom(map.getZoom()-1); }
+function updateDriverLocation(lat,lng){ if(!map||!driverMarker) return; try{ driverMarker.setLatLng([lat,lng]); }catch(e){} }
+function mapZoomIn(){ if(map) map.setZoom(map.getZoom()+1); }
+function mapZoomOut(){ if(map) map.setZoom(map.getZoom()-1); }
 
 // ═══════════════════════════════════════════════
-// 11. MODAL MAP — tap to place drop-off pin
+// 12. MODAL MAP
 // ═══════════════════════════════════════════════
-let modalMap=null, modalPinMarker=null;
-let pinPlaced=false; // tracks whether user has tapped a location
+let modalMap=null, modalPinMarker=null, pinPlaced=false;
 
-function initModalMap(dropNum) {
+function initModalMap(dropNum){
   const container=document.getElementById('modal-map-container');
   if(!container) return;
   if(modalMap){ try{ modalMap.remove(); }catch(e){} modalMap=null; }
-  container.innerHTML='';
-  pinPlaced=false;
-
-  // Reset confirm button to disabled
+  container.innerHTML=''; pinPlaced=false;
   const confirmBtn=document.getElementById('btn-confirm-dropoff');
   confirmBtn.classList.add('confirm-btn-disabled');
   confirmBtn.innerHTML='<i class="bi bi-geo-alt"></i> Tap the map to pin location first';
-
-  // Reset hint
-  const hint=document.getElementById('modal-tap-hint');
-  hint.classList.remove('hidden');
-
-  // Reset coords row
+  document.getElementById('modal-tap-hint').classList.remove('hidden');
   document.getElementById('modal-coords-row').style.display='none';
   document.getElementById('modal-map-label').innerHTML=`<i class="bi bi-geo-alt-fill"></i> Tap to place pin`;
-
   const s=getSettings();
-
   setTimeout(()=>{
-    try {
-      // Zoom 16 shows the 172m boundary circle clearly
-      modalMap=L.map('modal-map-container',{
-        center:[s.centerLat, s.centerLng],
-        zoom:16,
-        zoomControl:false,
-        attributionControl:false,
-        dragging:true,
-        scrollWheelZoom:false,
-        touchZoom:true,
-        doubleClickZoom:false
-      });
-
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ subdomains:'abcd', maxZoom:20 }).addTo(modalMap);
-
-      L.circle([s.centerLat,s.centerLng],{
-        radius:s.boundaryRadius*1000,
-        color:'#10B981', weight:2.5, dashArray:'8 4',
-        fillColor:'#10B981', fillOpacity:0.10
-      }).addTo(modalMap);
-
-      // TODA marker
-      L.marker([s.centerLat,s.centerLng],{ icon:L.divIcon({
-        html:`<div style="background:#047857;color:white;font-size:8px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.2);font-family:Lexend;">🛺 TODA – UM Gravahan</div>`,
-        iconSize:[130,20], iconAnchor:[65,10], className:''
-      })}).addTo(modalMap);
-
-      // TODA center dot (blue = driver/base)
-      L.marker([s.centerLat,s.centerLng],{ icon:L.divIcon({
-        html:`<div style="width:14px;height:14px;background:#3B82F6;border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(59,130,246,0.6);"></div>`,
-        iconSize:[14,14], iconAnchor:[7,7], className:''
-      })}).addTo(modalMap);
-
-      // ── TAP / CLICK to place pin ──
-      modalMap.on('click', function(e){
+    try{
+      modalMap=L.map('modal-map-container',{center:[s.centerLat,s.centerLng],zoom:16,zoomControl:false,attributionControl:false,dragging:true,scrollWheelZoom:false,touchZoom:true,doubleClickZoom:false});
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20}).addTo(modalMap);
+      L.circle([s.centerLat,s.centerLng],{radius:s.boundaryRadius*1000,color:'#10B981',weight:2.5,dashArray:'8 4',fillColor:'#10B981',fillOpacity:0.10}).addTo(modalMap);
+      L.marker([s.centerLat,s.centerLng],{icon:L.divIcon({html:`<div style="background:#047857;color:white;font-size:8px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.2);font-family:Lexend;">🛺 TODA – UM Gravahan</div>`,iconSize:[130,20],iconAnchor:[65,10],className:''})}).addTo(modalMap);
+      L.marker([s.centerLat,s.centerLng],{icon:L.divIcon({html:`<div style="width:14px;height:14px;background:#3B82F6;border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(59,130,246,0.6);"></div>`,iconSize:[14,14],iconAnchor:[7,7],className:''})}).addTo(modalMap);
+      modalMap.on('click',function(e){
         const lat=parseFloat(e.latlng.lat.toFixed(6));
         const lng=parseFloat(e.latlng.lng.toFixed(6));
-        placePinOnModalMap(lat, lng, dropNum);
+        placePinOnModalMap(lat,lng,dropNum);
       });
-
-    } catch(e){ console.warn('Modal map error:',e); }
-  }, 100);
+      setTimeout(()=>{ if(modalMap) modalMap.invalidateSize(); }, 150);
+    }catch(e){ console.warn('Modal map error:',e); }
+  },100);
 }
 
-function modalMapZoomIn()  { if(modalMap) modalMap.setZoom(modalMap.getZoom()+1); }
-function modalMapZoomOut() { if(modalMap) modalMap.setZoom(modalMap.getZoom()-1); }
+function modalMapZoomIn(){ if(modalMap) modalMap.setZoom(modalMap.getZoom()+1); }
+function modalMapZoomOut(){ if(modalMap) modalMap.setZoom(modalMap.getZoom()-1); }
 
-function placePinOnModalMap(lat, lng, dropNum) {
+function placePinOnModalMap(lat,lng,dropNum){
   if(!modalMap) return;
   const s=getSettings();
-
-  // Remove old pin if exists
   if(modalPinMarker){ try{ modalMap.removeLayer(modalPinMarker); }catch(e){} }
-
-  // Create numbered teardrop pin
-  const pinIcon=L.divIcon({
-    html:`<div class="pin-placed" style="width:32px;height:32px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,#10B981,#047857);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(5,150,105,0.5);border:2px solid white;"><span style="transform:rotate(45deg);color:white;font-size:12px;font-weight:700;font-family:Lexend;">${dropNum}</span></div>`,
-    iconSize:[32,38], iconAnchor:[16,38], className:''
-  });
+  const pinIcon=L.divIcon({html:`<div class="pin-placed" style="width:32px;height:32px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,#10B981,#047857);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(5,150,105,0.5);border:2px solid white;"><span style="transform:rotate(45deg);color:white;font-size:12px;font-weight:700;font-family:Lexend;">${dropNum}</span></div>`,iconSize:[32,38],iconAnchor:[16,38],className:''});
   modalPinMarker=L.marker([lat,lng],{icon:pinIcon}).addTo(modalMap);
   modalMap.panTo([lat,lng],{animate:true,duration:0.3});
-
-  // Store the selected coordinates
-  currentDropoffLat=lat;
-  currentDropoffLng=lng;
-  pinPlaced=true;
-
-  // Check inside/outside circle boundary
+  currentDropoffLat=lat; currentDropoffLng=lng; pinPlaced=true;
   const outside=isOutsideBoundary(lat,lng);
   const distFromTODA=haversineDistance(lat,lng,s.centerLat,s.centerLng);
   const boundaryFee=outside?s.boundaryFee:0;
   const total=s.baseFare+boundaryFee;
-
-  // Zone indicator
   const zoneEl=document.getElementById('modal-zone-indicator');
-  if(outside){
-    zoneEl.style.display='block';
-    zoneEl.style.background='#FEF3C7';
-    zoneEl.style.color='#92400E';
-    zoneEl.innerHTML=`<i class="bi bi-exclamation-triangle-fill"></i> Outside boundary · +₱${s.boundaryFee}`;
-  } else {
-    zoneEl.style.display='block';
-    zoneEl.style.background='var(--emerald-50)';
-    zoneEl.style.color='var(--emerald-800)';
-    zoneEl.innerHTML=`<i class="bi bi-check-circle-fill"></i> Inside boundary`;
-  }
-
-  // Update modal UI
+  if(outside){ zoneEl.style.display='block'; zoneEl.style.background='#FEF3C7'; zoneEl.style.color='#92400E'; zoneEl.innerHTML=`<i class="bi bi-exclamation-triangle-fill"></i> Outside boundary · +₱${s.boundaryFee}`; }
+  else{ zoneEl.style.display='block'; zoneEl.style.background='var(--emerald-50)'; zoneEl.style.color='var(--emerald-800)'; zoneEl.innerHTML=`<i class="bi bi-check-circle-fill"></i> Inside boundary`; }
   document.getElementById('modal-dist').textContent=`${distFromTODA.toFixed(1)} km`;
   document.getElementById('modal-boundary').textContent=formatPeso(boundaryFee);
   document.getElementById('modal-outside-badge').style.display=outside?'inline':'none';
   document.getElementById('modal-total').textContent=formatPeso(total);
   document.getElementById('modal-map-label').innerHTML=`<i class="bi bi-geo-alt-fill" style="color:#10B981;"></i> Passenger #${dropNum} pinned`;
-
-  // Show coords
   const coordsRow=document.getElementById('modal-coords-row');
   coordsRow.style.display='flex';
   document.getElementById('modal-coords-text').textContent=`${lat}, ${lng}`;
-
-  // Hide tap hint
   document.getElementById('modal-tap-hint').classList.add('hidden');
-
-  // Update pending dropoff data
-  window._pendingDropoff={
-    dist: parseFloat(distFromTODA.toFixed(1)), outside, boundaryFee, total, baseFare:s.baseFare, num:dropNum
-  };
-
-  // Enable confirm button
+  window._pendingDropoff={dist:parseFloat(distFromTODA.toFixed(1)),outside,boundaryFee,total,baseFare:s.baseFare,num:dropNum};
   const confirmBtn=document.getElementById('btn-confirm-dropoff');
   confirmBtn.classList.remove('confirm-btn-disabled');
   confirmBtn.innerHTML=`<i class="bi bi-check-circle-fill"></i> Confirm Drop-off Here${outside?' (+₱'+s.boundaryFee+' boundary fee)':''}`;
-
-  // Update border color based on zone
   document.querySelector('.modal-map-mini').style.borderColor=outside?'#FCD34D':'var(--emerald-100)';
 }
 
 // ═══════════════════════════════════════════════
-// 12. DROP-OFF MODAL
+// 13. DROP-OFF MODAL
 // ═══════════════════════════════════════════════
 let currentDropoffLat=7.063822, currentDropoffLng=125.598741;
 
-function openDropoffModal() {
+function openDropoffModal(){
   const trip=getActiveTrip();
   const dropNum=trip?trip.dropoffs.length+1:1;
   const s=getSettings();
-
-  // Reset values — user must tap map to set location
   document.getElementById('modal-title').textContent=`Drop-off #${dropNum}`;
   document.getElementById('modal-num').textContent=`#${dropNum}`;
   document.getElementById('modal-dist').textContent=`— km`;
@@ -1652,48 +1384,31 @@ function openDropoffModal() {
   document.getElementById('modal-boundary').textContent=formatPeso(0);
   document.getElementById('modal-outside-badge').style.display='none';
   document.getElementById('modal-total').textContent=formatPeso(s.baseFare);
-
   window._pendingDropoff=null;
-
-  // Open modal, then init interactive map
   document.getElementById('modal-passenger').classList.add('open');
   document.getElementById('modal-backdrop').classList.add('visible');
   initModalMap(dropNum);
 }
 
-function closeDropoffModal() {
+function closeDropoffModal(){
   document.getElementById('modal-passenger').classList.remove('open');
   document.getElementById('modal-backdrop').classList.remove('visible');
   document.querySelector('.modal-map-mini').style.borderColor='var(--emerald-100)';
-  const zoneEl=document.getElementById('modal-zone-indicator');
-  if(zoneEl) zoneEl.style.display='none';
+  const zoneEl=document.getElementById('modal-zone-indicator'); if(zoneEl) zoneEl.style.display='none';
   pinPlaced=false;
   if(modalMap){ try{ modalMap.remove(); }catch(e){} modalMap=null; }
 }
 
-function confirmDropoff() {
+function confirmDropoff(){
   if(!pinPlaced){ showToast('Tap the map to select drop-off location first!','warning','bi bi-geo-alt'); return; }
   const pd=window._pendingDropoff; if(!pd) return;
   const trip=getActiveTrip(); if(!trip) return;
-
-  const dropoff={
-    number:pd.num,
-    lat:currentDropoffLat,
-    lng:currentDropoffLng,
-    distance:pd.dist,
-    baseFare:pd.baseFare,
-    boundaryFee:pd.boundaryFee,
-    totalFare:pd.total,
-    timestamp:Date.now()
-  };
+  const dropoff={number:pd.num,lat:currentDropoffLat,lng:currentDropoffLng,distance:pd.dist,baseFare:pd.baseFare,boundaryFee:pd.boundaryFee,totalFare:pd.total,timestamp:Date.now()};
   trip.dropoffs.push(dropoff);
   saveData(KEYS.ACTIVE,trip);
-
   updateDropoffDisplay(trip.dropoffs.length);
   updateIncomeDisplay();
-  // Add numbered pin on main dashboard map
-  addDropoffPin(pd.num, currentDropoffLat, currentDropoffLng);
-
+  addDropoffPin(pd.num,currentDropoffLat,currentDropoffLng);
   closeDropoffModal();
   showToast(`Passenger #${pd.num} dropped off! +${formatPeso(pd.total)}`,'success','bi bi-check-circle-fill');
   if(trip.dropoffs.length>=6) setTimeout(()=>showToast('6 passengers full! Consider ending the trip.','warning','bi bi-exclamation-circle-fill'),600);
@@ -1701,123 +1416,122 @@ function confirmDropoff() {
 }
 
 // ═══════════════════════════════════════════════
-// 13. TRIP SUMMARY
+// 14. TRIP SUMMARY
 // ═══════════════════════════════════════════════
-function loadTripSummary() {
+function loadTripSummary(){
   const trips=getTrips(); if(!trips.length) return;
   const trip=trips[trips.length-1];
-
   document.getElementById('summary-datetime').textContent=formatDisplayDate(trip.timestamp);
   document.getElementById('summary-pax').textContent=trip.passengers||trip.dropoffs.length;
   document.getElementById('summary-dist').textContent=(trip.totalDistance||0).toFixed(1)+' km';
   document.getElementById('summary-fare').textContent=formatPeso(trip.totalFare||0);
   document.getElementById('summary-duration').textContent=formatDuration(trip.duration||0);
-
-  // Hero: this trip's fare
   document.getElementById('summary-net').textContent=formatPeso(trip.totalFare||0);
   document.getElementById('summary-net-label').textContent='Trip income (before daily rent)';
-
-  // Today's running total
-  const todayFare=getTrips().filter(t=>isToday(t.timestamp)).reduce((sum,t)=>sum+(t.totalFare||0),0);
+  const todayFare=getTrips().filter(t=>isToday(t.timestamp)).reduce((s,t)=>s+(t.totalFare||0),0);
   const todayCount=getTrips().filter(t=>isToday(t.timestamp)).length;
   document.getElementById('summary-today-total').textContent=formatPeso(todayFare);
   document.getElementById('summary-trips-today').textContent=todayCount+' trip'+(todayCount!==1?'s':'');
 }
 
-function copySummary() {
-  const trips=getTrips(); if(!trips.length) return;
-  const trip=trips[trips.length-1];
-  const text=`RouteMate Trip Summary\n${formatDisplayDate(trip.timestamp)}\nPassengers: ${trip.passengers}\nTrip Fare: ${formatPeso(trip.totalFare)}\nDistance: ${(trip.totalDistance||0).toFixed(1)} km\nDuration: ${formatDuration(trip.duration)}`;
-  navigator.clipboard&&navigator.clipboard.writeText(text).then(()=>showToast('Summary copied!','success','bi bi-clipboard-check'));
+function loadAllTrips(){
+  const todayTrips=getTrips().filter(t=>isToday(t.timestamp));
+  const totalFare=todayTrips.reduce((s,t)=>s+(t.totalFare||0),0);
+  document.getElementById('alltrips-date').textContent=new Date().toLocaleDateString('en-PH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('alltrips-total-fare').textContent=formatPeso(totalFare);
+  document.getElementById('alltrips-count').textContent=todayTrips.length+' trip'+(todayTrips.length!==1?'s':'');
+  const list=document.getElementById('alltrips-list');
+  if(!todayTrips.length){
+    list.innerHTML=`<div style="text-align:center;padding:32px 16px;color:var(--gray-400);font-family:var(--font-body);font-size:14px;"><i class="bi bi-inbox" style="font-size:32px;display:block;margin-bottom:8px;"></i>No trips yet today</div>`;
+    return;
+  }
+  list.innerHTML=todayTrips.map((t,i)=>`<div style="background:white;border-radius:16px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,0,0,0.06);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="font-size:14px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);">Trip #${i+1}</div><div style="font-size:16px;font-weight:800;color:var(--emerald-600);font-family:var(--font-head);">${formatPeso(t.totalFare||0)}</div></div><div style="display:flex;gap:14px;font-size:12px;color:var(--gray-500);font-family:var(--font-body);"><span><i class="bi bi-people-fill"></i> ${t.passengers||t.dropoffs.length} pax</span><span><i class="bi bi-signpost-split-fill"></i> ${(t.totalDistance||0).toFixed(1)} km</span><span><i class="bi bi-clock"></i> ${t.time||'—'}</span></div></div>`).join('');
 }
 
 // ═══════════════════════════════════════════════
-// 14. HISTORY
+// 15. HISTORY
 // ═══════════════════════════════════════════════
-let currentHistTab='today';
-
-function setHistoryTab(p) {
+let currentHistTab='weekly';
+function setHistoryTab(p){
   currentHistTab=p;
   ['today','weekly','monthly','yearly'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('active',t===p));
   loadHistory(p);
 }
-
-function loadHistory(period) {
+function loadHistory(period){
   currentHistTab=period||currentHistTab;
-  const trips=getTrips();
+  const days=getDays();
   let filtered;
   switch(currentHistTab){
-    case 'today':   filtered=trips.filter(t=>isToday(t.timestamp)); break;
-    case 'weekly':  filtered=trips.filter(t=>isThisWeek(t.timestamp)); break;
-    case 'monthly': filtered=trips.filter(t=>isThisMonth(t.timestamp)); break;
-    case 'yearly':  filtered=trips.filter(t=>isThisYear(t.timestamp)); break;
-    default: filtered=trips;
+    case 'today':   filtered=days.filter(d=>isToday(d.timestamp)); break;
+    case 'weekly':  filtered=days.filter(d=>isThisWeek(d.timestamp)); break;
+    case 'monthly': filtered=days.filter(d=>isThisMonth(d.timestamp)); break;
+    case 'yearly':  filtered=days.filter(d=>isThisYear(d.timestamp)); break;
+    default: filtered=days;
   }
-  const fare=filtered.reduce((s,t)=>s+(t.totalFare||0),0);
-  // For history net: show gross fare (rent is tracked via End of Day, not per trip)
-  const net=fare;
-
-  document.getElementById('hist-trips').textContent=filtered.length;
-  document.getElementById('hist-fare').textContent='₱'+Math.round(fare);
+  const totalDays=filtered.length;
+  const totalFare=filtered.reduce((s,d)=>s+(d.totalFare||0),0);
+  const totalNet=filtered.reduce((s,d)=>s+(d.netIncome||0),0);
+  document.getElementById('hist-trips').textContent=totalDays+' day'+(totalDays!==1?'s':'');
+  document.getElementById('hist-fare').textContent='₱'+Math.round(totalFare);
   const netEl=document.getElementById('hist-net');
-  netEl.textContent=(net<0?'-₱':'₱')+Math.abs(Math.round(net));
-  netEl.className='hist-stat-value'+(net<0?' red':'');
-
+  netEl.textContent=(totalNet<0?'-₱':'₱')+Math.abs(Math.round(totalNet));
+  netEl.className='hist-stat-value'+(totalNet<0?' red':'');
+  document.querySelector('#hist-trips').closest('.hist-stat-card').querySelector('.hist-stat-label').textContent='Days';
   const list=document.getElementById('hist-trips-list');
   if(!filtered.length){
-    list.innerHTML=`<div class="empty-state"><div class="empty-icon"><i class="bi bi-truck-front" style="font-size:48px;"></i></div><h3>No trips yet</h3><p>Start your first shift to see history here.</p></div>`;
+    list.innerHTML=`<div class="empty-state"><div class="empty-icon"><i class="bi bi-calendar-x" style="font-size:48px;"></i></div><h3>No days recorded yet</h3><p>Tap "End of Day" after your shift to save your daily summary here.</p></div>`;
     return;
   }
-  list.innerHTML=filtered.slice().reverse().map(t=>`
+  list.innerHTML=filtered.slice().reverse().map(d=>{
+    const netColor=d.netIncome>=0?'var(--emerald-600)':'var(--red-500)';
+    const netSign=d.netIncome>=0?'+':'-';
+    const dateLabel=new Date(d.timestamp).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'});
+    return `
     <div class="trip-card">
       <div class="trip-card-header">
-        <div class="trip-card-date">${formatDate(t.timestamp)} · ${t.time||formatTime(t.timestamp)}</div>
-        <div class="trip-card-badge">${t.vehicle==='Rented'?'Rented':'Owned'}</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="width:36px;height:36px;background:var(--emerald-50);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+            <i class="bi bi-calendar-check-fill" style="font-size:16px;color:var(--emerald-600);"></i>
+          </div>
+          <div>
+            <div class="trip-card-date">${dateLabel}</div>
+            <div style="font-size:11px;color:var(--gray-400);font-family:var(--font-body);">${d.tripCount} trip${d.tripCount!==1?'s':''} · ${d.totalPax} pax</div>
+          </div>
+        </div>
+        <div class="trip-card-badge">${d.vehicle==='Rented'?'Rented':'Owned'}</div>
       </div>
-      <div class="trip-card-stats">
-        <span class="trip-stat-item"><i class="bi bi-people-fill"></i> ${t.passengers||t.dropoffs.length} pax</span>
-        <span class="trip-stat-item"><i class="bi bi-signpost-split-fill"></i> ${(t.totalDistance||0).toFixed(1)} km</span>
-        <span class="trip-stat-item"><i class="bi bi-stopwatch"></i> ${formatDuration(t.duration||0)}</span>
+      <div class="trip-card-stats" style="margin-top:8px;">
+        <span class="trip-stat-item"><i class="bi bi-cash-stack"></i> Fare: ${formatPeso(d.totalFare)}</span>
+        ${d.rentCost>0?`<span class="trip-stat-item"><i class="bi bi-car-front-fill"></i> Rent: -${formatPeso(d.rentCost)}</span>`:''}
+        <span class="trip-stat-item"><i class="bi bi-signpost-split-fill"></i> ${d.totalDist.toFixed(1)} km</span>
       </div>
       <div class="trip-card-footer">
-        <div class="trip-card-fare">${formatPeso(t.totalFare||0)}</div>
-        <div class="trip-card-net positive">+${formatPeso(t.totalFare||0)}</div>
+        <div style="font-size:12px;color:var(--gray-400);font-family:var(--font-body);">Net Income</div>
+        <div style="font-size:20px;font-weight:800;color:${netColor};font-family:var(--font-head);">${netSign}${formatPeso(d.netIncome)}</div>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 }
 
 // ═══════════════════════════════════════════════
-// 15. SETTINGS
+// 16. SETTINGS
 // ═══════════════════════════════════════════════
-function loadSettingsData() {
-  const driver=getDriver(), s=getSettings(), trips=getTrips();
+function loadSettingsData(){
+  const driver=getDriver(), s=getSettings();
   if(driver){
     document.getElementById('set-name').textContent=driver.name;
     document.getElementById('set-email').textContent=driver.email;
     document.getElementById('set-avatar').textContent=driver.name[0].toUpperCase();
     document.getElementById('set-vehicle-badge').innerHTML=driver.vehicle==='Rented'?'<i class="bi bi-key-fill"></i> Rented':'<i class="bi bi-house-fill"></i> Owned';
-    document.getElementById('set-seg-rented').classList.toggle('active',driver.vehicle==='Rented');
-    document.getElementById('set-seg-owned').classList.toggle('active',driver.vehicle==='Owned');
   }
   document.getElementById('set-base-fare-val').textContent='₱'+s.baseFare;
   document.getElementById('set-rent-val').textContent='₱'+s.rentCost;
   document.getElementById('set-zone-val').textContent=s.zone;
-  document.getElementById('set-total-trips').textContent=trips.length;
-  if(trips.length>0) document.getElementById('set-driver-id').textContent=trips[0].id.slice(-8).toUpperCase();
 }
 
-function setVehicleType(v) {
-  const driver=getDriver(); if(driver){ driver.vehicle=v; saveData(KEYS.DRIVER,driver); }
-  document.getElementById('set-seg-rented').classList.toggle('active',v==='Rented');
-  document.getElementById('set-seg-owned').classList.toggle('active',v==='Owned');
-  document.getElementById('set-vehicle-badge').innerHTML=v==='Rented'?'<i class="bi bi-key-fill"></i> Rented':'<i class="bi bi-house-fill"></i> Owned';
-  showToast('Vehicle type updated','success','bi bi-check-circle');
-}
-
-function editSetting(key) {
+function editSetting(key){
   const s=getSettings();
-  const idMap={ baseFare:'set-base-fare-val', rentCost:'set-rent-val', zone:'set-zone-val' };
+  const idMap={baseFare:'set-base-fare-val',rentCost:'set-rent-val',zone:'set-zone-val'};
   const valEl=document.getElementById(idMap[key]);
   const cur=s[key];
   const input=document.createElement('input');
@@ -1836,7 +1550,6 @@ function editSetting(key) {
   input.addEventListener('keydown',e=>{ if(e.key==='Enter') input.blur(); });
 }
 
-// Confirm modal
 function showConfirmModal(title,msg,cb){
   document.getElementById('confirm-title').textContent=title;
   document.getElementById('confirm-msg').textContent=msg;
@@ -1846,16 +1559,15 @@ function showConfirmModal(title,msg,cb){
 }
 function closeConfirmModal(){ document.getElementById('confirm-modal').classList.remove('show'); confirmCallback=null; }
 function confirmAction(){ if(confirmCallback) confirmCallback(); closeConfirmModal(); }
-
 function confirmClearHistory(){
   showConfirmModal('Clear Trip History','This will delete all trip records. Your profile stays. Cannot be undone.',()=>{
-    saveData(KEYS.TRIPS,[]); loadSettingsData(); showToast('Trip history cleared','warning','bi bi-trash3');
+    saveData(KEYS.TRIPS,[]); saveData(KEYS.DAYS,[]); loadSettingsData(); showToast('Trip history cleared','warning','bi bi-trash3');
   });
 }
 function confirmSignOut(){
   showConfirmModal('Sign Out','All data will be removed from this device. Are you sure?',()=>{
-    [KEYS.DRIVER,KEYS.TRIPS,KEYS.ACTIVE,KEYS.SETTINGS].forEach(k=>localStorage.removeItem(k));
-    document.getElementById('bottom-nav').style.display='none';
+    [KEYS.DRIVER,KEYS.TRIPS,KEYS.ACTIVE,KEYS.SETTINGS,KEYS.DAYS].forEach(k=>localStorage.removeItem(k));
+    document.getElementById('bottom-nav-fixed').style.display='none';
     showScreen('landing'); showToast('Signed out','success');
   });
 }
@@ -1865,16 +1577,27 @@ function showPrivacyModal(){
 }
 
 // ═══════════════════════════════════════════════
-// 16. APP INIT
+// 17. APP INIT
 // ═══════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded',()=>{
-  // Always force the correct boundary geometry — never let old localStorage override this
-  const existing = getData(KEYS.SETTINGS) || {};
-  existing.centerLat      = DEFAULT_SETTINGS.centerLat;
-  existing.centerLng      = DEFAULT_SETTINGS.centerLng;
-  existing.boundaryRadius = DEFAULT_SETTINGS.boundaryRadius;
-  saveData(KEYS.SETTINGS, existing);
-
+  const existing=getData(KEYS.SETTINGS)||{};
+  existing.centerLat=DEFAULT_SETTINGS.centerLat;
+  existing.centerLng=DEFAULT_SETTINGS.centerLng;
+  existing.boundaryRadius=DEFAULT_SETTINGS.boundaryRadius;
+  saveData(KEYS.SETTINGS,existing);
+  const active=getActiveTrip();
+  if(active&&!isToday(active.startTime||active.timestamp)) saveData(KEYS.ACTIVE,null);
+  function scheduleMidnightReset(){
+    const now=new Date(), midnight=new Date(now); midnight.setHours(24,0,0,0);
+    setTimeout(()=>{
+      saveData(KEYS.ACTIVE,null);
+      const dash=document.getElementById('screen-dashboard');
+      if(dash&&dash.classList.contains('active')) refreshDashboard();
+      showToast('New day started! Income reset to ₱0.00','success','bi bi-sunrise-fill');
+      scheduleMidnightReset();
+    },midnight-now);
+  }
+  scheduleMidnightReset();
   const driver=getDriver();
   if(driver){
     const nameEl=document.getElementById('input-name'), emailEl=document.getElementById('input-email');
