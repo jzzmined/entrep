@@ -287,10 +287,6 @@ h1,h2,h3,h4,h5,h6,
 
 /* ===== SCREEN 4: DASHBOARD ===== */
 #screen-dashboard { background: var(--bg); }
-.shift-timer {
-  font-size: 28px; font-weight: 700; color: white;
-  font-variant-numeric: tabular-nums; letter-spacing: -1px; font-family: var(--font-head);
-}
 .status-pill {
   display: inline-flex; align-items: center; gap: 6px;
   background: rgba(255,255,255,0.15); border-radius: 20px;
@@ -633,7 +629,7 @@ h1,h2,h3,h4,h5,h6,
           <div class="zone-icon"><i class="bi bi-geo-alt-fill" style="color:var(--emerald-700);font-size:20px;"></i></div>
           <div>
             <div style="font-size:15px;font-weight:700;color:var(--gray-900);font-family:var(--font-head);">UM Matina – Zone A</div>
-            <div style="font-size:12px;color:var(--gray-400);font-family:var(--font-body);">Gravahan St, Matina · Boundary 3 km</div>
+            <div style="font-size:12px;color:var(--gray-400);font-family:var(--font-body);">Gravahan St, Matina · 172m boundary</div>
           </div>
           <div style="margin-left:auto;"><span class="pulse-dot"></span></div>
         </div>
@@ -669,10 +665,6 @@ h1,h2,h3,h4,h5,h6,
             <h2 style="font-size:20px;font-weight:700;color:white;margin-bottom:6px;font-family:var(--font-head);" id="dash-driver-name">Driver</h2>
             <span class="status-pill"><span class="pulse-dot" style="width:6px;height:6px;"></span> On Duty · TODA Gravahan</span>
           </div>
-          <div style="text-align:right;">
-            <div style="font-size:10px;color:rgba(255,255,255,0.6);margin-bottom:2px;font-family:var(--font-head);text-transform:uppercase;letter-spacing:1px;">SHIFT TIME</div>
-            <div class="shift-timer" id="shift-timer">00:00:00</div>
-          </div>
         </div>
       </div>
 
@@ -705,7 +697,7 @@ h1,h2,h3,h4,h5,h6,
           </div>
           <div style="position:relative;">
             <div id="map-container"></div>
-            <div class="map-badge"><span class="pulse-dot" style="width:6px;height:6px;margin-right:4px;"></span> Zone A · 3 km</div>
+            <div class="map-badge" id="map-badge-zone"><span class="pulse-dot" style="width:6px;height:6px;margin-right:4px;"></span> TODA Gravahan · 172m zone</div>
           </div>
         </div>
 
@@ -843,13 +835,6 @@ h1,h2,h3,h4,h5,h6,
               <div><div class="settings-row-label">Base Fare</div><div class="settings-row-sublabel">Per drop-off charge</div></div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;"><span class="settings-row-value" id="set-base-fare-val">₱15</span><i class="bi bi-chevron-right" style="font-size:11px;color:var(--gray-300);"></i></div>
-          </div>
-          <div class="settings-row" onclick="editSetting('boundaryRadius')">
-            <div class="settings-row-left">
-              <div class="settings-row-icon"><i class="bi bi-rulers"></i></div>
-              <div><div class="settings-row-label">Boundary Radius</div><div class="settings-row-sublabel">Zone boundary distance</div></div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;"><span class="settings-row-value" id="set-radius-val">3 km</span><i class="bi bi-chevron-right" style="font-size:11px;color:var(--gray-300);"></i></div>
           </div>
           <div class="settings-row" onclick="editSetting('rentCost')">
             <div class="settings-row-left">
@@ -1067,13 +1052,11 @@ const KEYS = {
   SETTINGS: 'routemate_settings'
 };
 const DEFAULT_SETTINGS = {
-  baseFare: 15, boundaryFee: 5, boundaryRadius: 3,
+  baseFare: 15, boundaryFee: 5, boundaryRadius: 0.172,
   rentCost: 200, zone: 'UM Matina – Zone A',
-  centerLat: 7.063822, centerLng: 125.598741
+  centerLat: 7.065397, centerLng: 125.598745
 };
 
-let shiftInterval = null;
-let shiftElapsed  = 0;
 let selectedVehicle = 'Rented';
 let confirmCallback = null;
 
@@ -1082,7 +1065,15 @@ let confirmCallback = null;
 // ═══════════════════════════════════════════════
 function saveData(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
 function getData(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
-function getSettings() { return Object.assign({}, DEFAULT_SETTINGS, getData(KEYS.SETTINGS) || {}); }
+function getSettings() {
+  const stored = getData(KEYS.SETTINGS) || {};
+  const merged = Object.assign({}, DEFAULT_SETTINGS, stored);
+  // Always enforce boundary geometry from defaults (cannot be user-edited)
+  merged.centerLat     = DEFAULT_SETTINGS.centerLat;
+  merged.centerLng     = DEFAULT_SETTINGS.centerLng;
+  merged.boundaryRadius= DEFAULT_SETTINGS.boundaryRadius;
+  return merged;
+}
 function getTrips()    { return getData(KEYS.TRIPS)  || []; }
 function getDriver()   { return getData(KEYS.DRIVER); }
 function getActiveTrip(){ return getData(KEYS.ACTIVE); }
@@ -1124,7 +1115,7 @@ function haversineDistance(la1,ln1,la2,ln2) {
 }
 function isOutsideBoundary(lat,lng) {
   const s=getSettings();
-  return haversineDistance(lat,lng,s.centerLat,s.centerLng)>s.boundaryRadius;
+  return haversineDistance(lat,lng,s.centerLat,s.centerLng) > s.boundaryRadius;
 }
 function generateTripId() { return 'trip_'+Date.now()+'_'+Math.random().toString(36).substr(2,9); }
 function getGreeting() {
@@ -1256,8 +1247,6 @@ function initNewTrip() {
     status: 'active', startTime: Date.now()
   };
   saveData(KEYS.ACTIVE, trip);
-  shiftElapsed=0;
-  if(shiftInterval){ clearInterval(shiftInterval); shiftInterval=null; }
 }
 
 // ═══════════════════════════════════════════════
@@ -1274,19 +1263,7 @@ function refreshDashboard() {
   if(!getActiveTrip()) initNewTrip();
 
   const trip=getActiveTrip();
-  // Resume elapsed time from trip start
-  const elapsed=Math.floor((Date.now()-(trip.startTime||Date.now()))/1000);
-  shiftElapsed=elapsed;
-  document.getElementById('shift-timer').textContent=formatDuration(shiftElapsed);
   updateDropoffDisplay(trip.dropoffs.length);
-
-  // Auto-run shift timer — always counting
-  if(shiftInterval) clearInterval(shiftInterval);
-  shiftInterval=setInterval(()=>{
-    shiftElapsed++;
-    document.getElementById('shift-timer').textContent=formatDuration(shiftElapsed);
-  },1000);
-
   updateIncomeDisplay();
   initMap();
 }
@@ -1314,10 +1291,8 @@ function endTrip() {
     showToast('Add at least one drop-off first!','warning','bi bi-exclamation-triangle-fill');
     return;
   }
-  clearInterval(shiftInterval); shiftInterval=null;
-
   trip.status='completed';
-  trip.duration=shiftElapsed;
+  trip.duration=Math.floor((Date.now()-(trip.startTime||Date.now()))/1000);
   trip.passengers=trip.dropoffs.length;
   trip.totalFare=trip.dropoffs.reduce((sum,d)=>sum+d.totalFare,0);
   trip.totalDistance=trip.dropoffs.reduce((sum,d)=>sum+d.distance,0);
@@ -1438,17 +1413,21 @@ function initMap() {
   container.innerHTML='';
   setTimeout(()=>{
     try {
-      map=L.map('map-container',{ center:[7.063822,125.598741], zoom:15, zoomControl:false, attributionControl:false, dragging:true, scrollWheelZoom:false });
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ subdomains:'abcd', maxZoom:20 }).addTo(map);
       const s=getSettings();
-      boundaryCircle=L.circle([s.centerLat,s.centerLng],{ radius:s.boundaryRadius*1000, color:'#10B981', weight:2, dashArray:'8 4', fillColor:'#10B981', fillOpacity:0.08 }).addTo(map);
+      map=L.map('map-container',{ center:[s.centerLat, s.centerLng], zoom:16, zoomControl:false, attributionControl:false, dragging:true, scrollWheelZoom:false });
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ subdomains:'abcd', maxZoom:20 }).addTo(map);
+      boundaryCircle=L.circle([s.centerLat,s.centerLng],{ radius:s.boundaryRadius*1000, color:'#10B981', weight:2, dashArray:'8 4', fillColor:'#10B981', fillOpacity:0.10 }).addTo(map);
+
+      // Update badge dynamically
+      const badge=document.getElementById('map-badge-zone');
+      if(badge) badge.innerHTML=`<span class="pulse-dot" style="width:6px;height:6px;margin-right:4px;"></span> TODA Gravahan · ${Math.round(s.boundaryRadius*1000)}m zone`;
 
       // TODA UM Gravahan marker
-      L.marker([7.063822,125.598741],{ icon:L.divIcon({ html:'<div style="background:#047857;color:white;font-size:9px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.2);font-family:Lexend,sans-serif;">🛺 TODA – UM Gravahan</div>', iconSize:[130,24], iconAnchor:[65,12], className:'' }) }).addTo(map);
+      L.marker([s.centerLat,s.centerLng],{ icon:L.divIcon({ html:'<div style="background:#047857;color:white;font-size:9px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.2);font-family:Lexend,sans-serif;">🛺 TODA – UM Gravahan</div>', iconSize:[130,24], iconAnchor:[65,12], className:'' }) }).addTo(map);
 
       // Driver dot
       const driverIcon=L.divIcon({ html:'<div class="driver-dot"></div>', iconSize:[20,20], iconAnchor:[10,10], className:'' });
-      driverMarker=L.marker([7.063822,125.598741],{ icon:driverIcon }).addTo(map);
+      driverMarker=L.marker([s.centerLat,s.centerLng],{ icon:driverIcon }).addTo(map);
 
       loadExistingDropoffMarkers();
 
@@ -1517,10 +1496,10 @@ function initModalMap(dropNum) {
 
   setTimeout(()=>{
     try {
-      // Zoom 14 shows the full 3km boundary circle clearly
+      // Zoom 16 shows the 172m boundary circle clearly
       modalMap=L.map('modal-map-container',{
         center:[s.centerLat, s.centerLng],
-        zoom:14,
+        zoom:16,
         zoomControl:false,
         attributionControl:false,
         dragging:true,
@@ -1531,11 +1510,10 @@ function initModalMap(dropNum) {
 
       L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ subdomains:'abcd', maxZoom:20 }).addTo(modalMap);
 
-      // Boundary circle — clearly visible at zoom 14
       L.circle([s.centerLat,s.centerLng],{
         radius:s.boundaryRadius*1000,
         color:'#10B981', weight:2.5, dashArray:'8 4',
-        fillColor:'#10B981', fillOpacity:0.08
+        fillColor:'#10B981', fillOpacity:0.10
       }).addTo(modalMap);
 
       // TODA marker
@@ -1584,9 +1562,9 @@ function placePinOnModalMap(lat, lng, dropNum) {
   currentDropoffLng=lng;
   pinPlaced=true;
 
-  // Check inside/outside boundary
+  // Check inside/outside circle boundary
+  const outside=isOutsideBoundary(lat,lng);
   const distFromTODA=haversineDistance(lat,lng,s.centerLat,s.centerLng);
-  const outside=distFromTODA > s.boundaryRadius;
   const boundaryFee=outside?s.boundaryFee:0;
   const total=s.baseFare+boundaryFee;
 
@@ -1800,7 +1778,6 @@ function loadSettingsData() {
     document.getElementById('set-seg-owned').classList.toggle('active',driver.vehicle==='Owned');
   }
   document.getElementById('set-base-fare-val').textContent='₱'+s.baseFare;
-  document.getElementById('set-radius-val').textContent=s.boundaryRadius+' km';
   document.getElementById('set-rent-val').textContent='₱'+s.rentCost;
   document.getElementById('set-zone-val').textContent=s.zone;
   document.getElementById('set-total-trips').textContent=trips.length;
@@ -1817,7 +1794,7 @@ function setVehicleType(v) {
 
 function editSetting(key) {
   const s=getSettings();
-  const idMap={ baseFare:'set-base-fare-val', boundaryRadius:'set-radius-val', rentCost:'set-rent-val', zone:'set-zone-val' };
+  const idMap={ baseFare:'set-base-fare-val', rentCost:'set-rent-val', zone:'set-zone-val' };
   const valEl=document.getElementById(idMap[key]);
   const cur=s[key];
   const input=document.createElement('input');
@@ -1828,7 +1805,6 @@ function editSetting(key) {
     const nv=key==='zone'?input.value.trim():parseFloat(input.value)||cur;
     s[key]=nv; saveData(KEYS.SETTINGS,s); input.replaceWith(valEl);
     if(key==='baseFare') valEl.textContent='₱'+nv;
-    else if(key==='boundaryRadius') valEl.textContent=nv+' km';
     else if(key==='rentCost') valEl.textContent='₱'+nv;
     else valEl.textContent=nv;
     showToast('Saved','success','bi bi-check-circle');
@@ -1856,7 +1832,6 @@ function confirmClearHistory(){
 function confirmSignOut(){
   showConfirmModal('Sign Out','All data will be removed from this device. Are you sure?',()=>{
     [KEYS.DRIVER,KEYS.TRIPS,KEYS.ACTIVE,KEYS.SETTINGS].forEach(k=>localStorage.removeItem(k));
-    clearInterval(shiftInterval); shiftInterval=null; shiftElapsed=0;
     document.getElementById('bottom-nav').style.display='none';
     showScreen('landing'); showToast('Signed out','success');
   });
@@ -1870,10 +1845,15 @@ function showPrivacyModal(){
 // 16. APP INIT
 // ═══════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded',()=>{
-  if(!getData(KEYS.SETTINGS)) saveData(KEYS.SETTINGS,DEFAULT_SETTINGS);
+  // Always force the correct boundary geometry — never let old localStorage override this
+  const existing = getData(KEYS.SETTINGS) || {};
+  existing.centerLat      = DEFAULT_SETTINGS.centerLat;
+  existing.centerLng      = DEFAULT_SETTINGS.centerLng;
+  existing.boundaryRadius = DEFAULT_SETTINGS.boundaryRadius;
+  saveData(KEYS.SETTINGS, existing);
+
   const driver=getDriver();
   if(driver){
-    const active=getActiveTrip(); if(active) shiftElapsed=active.elapsedSeconds||0;
     const nameEl=document.getElementById('input-name'), emailEl=document.getElementById('input-email');
     if(nameEl) nameEl.value=driver.name; if(emailEl) emailEl.value=driver.email;
     selectedVehicle=driver.vehicle||'Rented'; selectVehicle(selectedVehicle);
