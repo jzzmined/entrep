@@ -1064,7 +1064,7 @@ function handleSignup(){
   if(!valid) return;
   saveData(KEYS.DRIVER,{name,email,vehicle:selectedVehicle,createdAt:new Date().toISOString().split('T')[0]});
   if(!getData(KEYS.SETTINGS)) saveData(KEYS.SETTINGS,DEFAULT_SETTINGS);
-  showScreen('dashboard');
+  showScreen('getstarted');
   showToast('Welcome, '+name.split(' ')[0]+'! 🛺','success','bi bi-check-circle-fill');
 }
 
@@ -1081,7 +1081,7 @@ function handleLogin(){
   const existing=getDriver();
   saveData(KEYS.DRIVER,{name,email,vehicle:existing?existing.vehicle:'Rented',createdAt:existing?existing.createdAt:new Date().toISOString().split('T')[0]});
   if(!getData(KEYS.SETTINGS)) saveData(KEYS.SETTINGS,DEFAULT_SETTINGS);
-  showScreen('dashboard');
+  showScreen('getstarted');
   showToast('Welcome back, '+name.split(' ')[0]+'!','success','bi bi-check-circle-fill');
 }
 
