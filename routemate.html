@@ -576,18 +576,51 @@ h1,h2,h3,h4,h5,h6,
         </div>
 
         <div style="padding:20px 24px 36px;display:flex;flex-direction:column;gap:12px;animation:fadeUp 0.5s 0.15s both;">
-          <button class="btn-primary-green" onclick="showScreen('login')"><i class="bi bi-rocket-takeoff-fill"></i> Get Started</button>
+          <button class="btn-primary-green" onclick="showScreen('signup')"><i class="bi bi-rocket-takeoff-fill"></i> Get Started</button>
           <p style="font-size:13px;color:var(--gray-500);text-align:center;font-family:var(--font-body);">Already set up? <a onclick="showScreen('login')" style="color:var(--emerald-600);font-weight:600;cursor:pointer;">Sign in here</a></p>
         </div>
       </div>
     </div>
 
     <!-- ══════════ SCREEN: LOGIN ══════════ -->
+    <!-- ══════════ SCREEN: SIGNUP (Get Started) ══════════ -->
+    <div id="screen-signup" class="screen">
+      <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 36px;border-radius:0 0 32px 32px;">
+        <button class="back-btn" onclick="showScreen('landing')"><i class="bi bi-arrow-left"></i></button>
+        <h1 style="font-size:26px;font-weight:700;color:white;margin-bottom:6px;font-family:var(--font-head);">Create Account 🛺</h1>
+        <p style="color:rgba(255,255,255,0.65);font-size:14px;font-family:var(--font-body);">Set up your profile to start tracking routes</p>
+      </div>
+      <div style="padding:28px 24px;flex:1;animation:fadeUp 0.4s both;">
+        <div class="info-banner"><i class="bi bi-shield-lock-fill"></i> Your data is stored only on this device. Never shared.</div>
+        <div class="input-group-custom">
+          <label>Full Name</label>
+          <i class="bi bi-person-fill input-icon"></i>
+          <input type="text" id="signup-name" placeholder="e.g. Juan dela Cruz">
+          <div class="error-msg" id="err-signup-name">Please enter your name (min 2 characters)</div>
+        </div>
+        <div class="input-group-custom">
+          <label>Email Address</label>
+          <i class="bi bi-envelope-fill input-icon"></i>
+          <input type="email" id="signup-email" placeholder="e.g. juan@toda.ph">
+          <div class="error-msg" id="err-signup-email">Please enter a valid email address</div>
+        </div>
+        <div class="input-group-custom" style="padding-left:0;">
+          <label>Vehicle Type</label>
+          <div class="seg-control" style="margin-top:4px;">
+            <button class="seg-btn active" id="seg-rented" onclick="selectVehicle('Rented')"><i class="bi bi-key-fill"></i> Rented</button>
+            <button class="seg-btn" id="seg-owned" onclick="selectVehicle('Owned')"><i class="bi bi-house-fill"></i> Owned</button>
+          </div>
+        </div>
+        <button class="btn-primary-green mt-3" onclick="handleSignup()"><i class="bi bi-arrow-right-circle-fill"></i> Continue</button>
+      </div>
+    </div>
+
+    <!-- ══════════ SCREEN: LOGIN (Sign in here) ══════════ -->
     <div id="screen-login" class="screen">
       <div style="background:linear-gradient(135deg,var(--emerald-600),var(--emerald-900));padding:52px 24px 36px;border-radius:0 0 32px 32px;">
         <button class="back-btn" onclick="showScreen('landing')"><i class="bi bi-arrow-left"></i></button>
         <h1 style="font-size:26px;font-weight:700;color:white;margin-bottom:6px;font-family:var(--font-head);">Welcome back, Driver 👋</h1>
-        <p style="color:rgba(255,255,255,0.65);font-size:14px;font-family:var(--font-body);">Set up your profile to start tracking routes</p>
+        <p style="color:rgba(255,255,255,0.65);font-size:14px;font-family:var(--font-body);">Sign in to continue tracking your routes</p>
       </div>
       <div style="padding:28px 24px;flex:1;animation:fadeUp 0.4s both;">
         <div class="info-banner"><i class="bi bi-shield-lock-fill"></i> Your data is stored only on this device. Never shared.</div>
@@ -603,14 +636,7 @@ h1,h2,h3,h4,h5,h6,
           <input type="email" id="input-email" placeholder="e.g. juan@toda.ph">
           <div class="error-msg" id="err-email">Please enter a valid email address</div>
         </div>
-        <div class="input-group-custom" style="padding-left:0;">
-          <label>Vehicle Type</label>
-          <div class="seg-control" style="margin-top:4px;">
-            <button class="seg-btn active" id="seg-rented" onclick="selectVehicle('Rented')"><i class="bi bi-key-fill"></i> Rented</button>
-            <button class="seg-btn" id="seg-owned" onclick="selectVehicle('Owned')"><i class="bi bi-house-fill"></i> Owned</button>
-          </div>
-        </div>
-        <button class="btn-primary-green mt-3" onclick="handleLogin()"><i class="bi bi-arrow-right-circle-fill"></i> Continue</button>
+        <button class="btn-primary-green mt-3" onclick="handleLogin()"><i class="bi bi-arrow-right-circle-fill"></i> Login</button>
       </div>
     </div>
 
@@ -777,7 +803,7 @@ h1,h2,h3,h4,h5,h6,
           <span style="font-size:13px;color:#92400E;font-family:var(--font-body);">Rent deduction is calculated when you tap <strong>End of Day</strong> on the dashboard.</span>
         </div>
 
-        <button class="btn-outline-green" onclick="copySummary()"><i class="bi bi-clipboard-check-fill"></i> Copy Summary</button>
+        <button class="btn-danger-outline" style="border-color:#D97706;color:#92400E;background:#FFF7ED;" onclick="openEndOfDayModal()"><i class="bi bi-moon-stars-fill" style="color:#D97706;"></i> End of Day</button>
         <button class="btn-primary-green" onclick="showScreen('dashboard')"><i class="bi bi-plus-circle-fill"></i> Start New Trip</button>
         <button class="btn-outline-green" style="margin-bottom:16px;" onclick="showScreen('history')"><i class="bi bi-bar-chart-line-fill"></i> View History</button>
       </div>
@@ -1185,22 +1211,38 @@ function selectVehicle(v) {
   document.getElementById('seg-rented').classList.toggle('active',v==='Rented');
   document.getElementById('seg-owned').classList.toggle('active',v==='Owned');
 }
-function validateLoginForm() {
+
+function handleSignup() {
+  const name=document.getElementById('signup-name').value.trim();
+  const email=document.getElementById('signup-email').value.trim();
   let valid=true;
+  const errN=document.getElementById('err-signup-name'), errE=document.getElementById('err-signup-email');
+  if(name.length<2){ errN.classList.add('visible'); document.getElementById('signup-name').classList.add('input-error'); valid=false; }
+  else{ errN.classList.remove('visible'); document.getElementById('signup-name').classList.remove('input-error'); }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ errE.classList.add('visible'); document.getElementById('signup-email').classList.add('input-error'); valid=false; }
+  else{ errE.classList.remove('visible'); document.getElementById('signup-email').classList.remove('input-error'); }
+  if(!valid) return;
+  saveData(KEYS.DRIVER,{ name, email, vehicle:selectedVehicle, createdAt:new Date().toISOString().split('T')[0] });
+  if(!getData(KEYS.SETTINGS)) saveData(KEYS.SETTINGS,DEFAULT_SETTINGS);
+  showScreen('dashboard');
+  showToast('Welcome, '+name.split(' ')[0]+'! 🛺','success','bi bi-check-circle-fill');
+}
+
+function handleLogin() {
   const name=document.getElementById('input-name').value.trim();
   const email=document.getElementById('input-email').value.trim();
+  let valid=true;
   const errN=document.getElementById('err-name'), errE=document.getElementById('err-email');
   if(name.length<2){ errN.classList.add('visible'); document.getElementById('input-name').classList.add('input-error'); valid=false; }
   else{ errN.classList.remove('visible'); document.getElementById('input-name').classList.remove('input-error'); }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ errE.classList.add('visible'); document.getElementById('input-email').classList.add('input-error'); valid=false; }
   else{ errE.classList.remove('visible'); document.getElementById('input-email').classList.remove('input-error'); }
-  return valid;
-}
-function handleLogin() {
-  if(!validateLoginForm()) return;
-  saveData(KEYS.DRIVER,{ name:document.getElementById('input-name').value.trim(), email:document.getElementById('input-email').value.trim(), vehicle:selectedVehicle, createdAt:new Date().toISOString().split('T')[0] });
+  if(!valid) return;
+  const existing=getDriver();
+  saveData(KEYS.DRIVER,{ name, email, vehicle:existing?existing.vehicle:'Rented', createdAt:existing?existing.createdAt:new Date().toISOString().split('T')[0] });
   if(!getData(KEYS.SETTINGS)) saveData(KEYS.SETTINGS,DEFAULT_SETTINGS);
-  showScreen('getstarted');
+  showScreen('dashboard');
+  showToast('Welcome back, '+name.split(' ')[0]+'!','success','bi bi-check-circle-fill');
 }
 
 // ═══════════════════════════════════════════════
@@ -1841,8 +1883,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(driver){
     const nameEl=document.getElementById('input-name'), emailEl=document.getElementById('input-email');
     if(nameEl) nameEl.value=driver.name; if(emailEl) emailEl.value=driver.email;
-    selectedVehicle=driver.vehicle||'Rented'; selectVehicle(selectedVehicle);
-    showScreen('getstarted');
+    showScreen('dashboard');
   } else showScreen('landing');
 });
 </script>
